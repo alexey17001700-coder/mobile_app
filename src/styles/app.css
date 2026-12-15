@@ -106,10 +106,13 @@
 /* ---------- контент ---------- */
 .view {
   flex: 1;
+  /* min-height: 0 — иначе flex-элемент не сжимается и внутренний скролл ломается. */
+  min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
-  padding: 18px 18px calc(env(safe-area-inset-bottom) + 104px);
+  /* низ: высота таб-бара + 16px воздуха + системный отступ (home indicator) */
+  padding: 18px 18px calc(var(--tabbar-h) + 16px + env(safe-area-inset-bottom));
   animation: fade var(--t-mid) linear both;
 }
 
