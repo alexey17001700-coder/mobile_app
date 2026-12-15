@@ -5,7 +5,7 @@ import { IconBolt, IconLayers, IconShield } from '../ui/Icons.js'
 const FEED = [
   { text: 'Сборка статики прошла без ошибок', time: '09:41', warn: false },
   { text: 'Web-preview задеплоен на Pages', time: '09:42', warn: false },
-  { text: 'Шрифты грузятся с CDN — для APK надо вложить в репо', time: '09:44', warn: true },
+  { text: 'Шрифты вложены в репо ✓', time: '09:44', warn: false },
   { text: 'Пружина драга откалибрована: k=180, c=24', time: '09:51', warn: false },
   { text: 'Capacitor ещё не подключён — ждём «ок»', time: '09:55', warn: true },
   { text: 'Итерация дизайна №1 открыта', time: '10:02', warn: false }
