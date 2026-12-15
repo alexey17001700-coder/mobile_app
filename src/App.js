@@ -48,6 +48,7 @@ export default function App() {
       </header>
 
       <main className="view" key={tab}>
+        {tab === 'core' ? <Core /> : null}
         {tab === 'overview' ? <Overview /> : null}
         {tab === 'tasks' ? <Tasks /> : null}
         {tab === 'kit' ? <Kit /> : null}
