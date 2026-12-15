@@ -2,7 +2,7 @@
 
 Обновлено: 2026-12-15 — **JARVIS FUI + окно «Агент/Штаб»**
 
-## Состояние: 🟡 шаг 2/8 — ждём прогон, артефакты ещё не в репо
+## Состояние: 🟡 шаг 2/8 — петля прогонов СЛОМАНА, ждём completed с артефактами
 
 ---
 
@@ -17,24 +17,38 @@
 
 ---
 
-## ЧТО СДЕЛАНО В ЭТОМ ЗАПУСКЕ (шаг 2/8 — хвост: проверка прогона и артефактов)
+## ЧТО СДЕЛАНО В ЭТОМ ЗАПУСКЕ (петля прогонов — сломана)
 
 ### Проверено вызовами
 - Прочитан `STATUS.md` (память между запусками).
-- `get_workflow_status` (mobile_app): **in_progress** — run **49646248603**, коммит `dist manifest [skip ci]`, **21:00:39Z**.
-- `list_repo_files` (корень): есть `AGENTS.md`, `BUILD_ERROR.md`, `DIST_MANIFEST.md`, `README.md`, `SMOKE_ERROR.md`, `STATUS.md`, `index.html`, `package.json`, `vite.config.js`.
-  **`SMOKE_OK.md`, `preview.png`, `preview-bottom.png`, `preview-console.txt` — ОТСУТСТВУЮТ.**
+- `get_workflow_status` (mobile_app): **in_progress** — run **49646533456**, коммит `dist manifest [skip ci]`, **21:02:03Z**.
+- `list_repo_files` (корень): `SMOKE_OK.md`, `preview.png`, `preview-bottom.png`, `preview-console.txt` — **ОТСУТСТВУЮТ**.
+- Прочитан `.github/workflows/deploy-web.yml` (строки 1–30) + `search_in_file "git commit"` → 4 коммита воркфлоу, **все с `[skip ci]`** (стр. 68, 90, 299, 316).
 
-### Вывод
-Прогон ещё идёт (in_progress). Артефакты smoke-check в репо не появились → зелёный smoke-check на новом коде **не подтверждён**.
-Причина, по которой артефакты могли не доезжать (non-fast-forward в джобе `deploy`), ранее починена:
-в `.github/workflows/deploy-web.yml` перед `git push` добавлено `git pull --rebase --autostash origin main || true`.
-Проверить эффект фикса можно только после `completed`.
+### ДИАГНОЗ ПЕТЛИ (точный)
+1. **Коммиты самого воркфлоу петлю НЕ создают** — у всех `[skip ci]`.
+2. Петлю создавали **мои коммиты** `STATUS.md` (сообщение `Auto-update: STATUS.md`, БЕЗ `[skip ci]`) → новый прогон → `concurrency: cancel-in-progress: true` отменял предыдущий → снова `in_progress`. Так `completed` не наступал никогда.
+3. **Причина:** у инструмента `write_file` НЕТ параметра сообщения коммита — я физически не могу поставить `[skip ci]` в свои коммиты. Значит «просто писать [skip ci]» — невыполнимо этим инструментом.
+
+### ЧТО ПОЧИНИЛ (детерминированно, не зависит от сообщения коммита)
+**`.github/workflows/deploy-web.yml`, блок `on.push`** — добавлен `paths-ignore`:
+```yaml
+paths-ignore:
+  - 'STATUS.md'
+  - 'SMOKE_OK.md'
+  - 'SMOKE_ERROR.md'
+  - 'BUILD_ERROR.md'
+  - 'DIST_MANIFEST.md'
+  - 'preview.png'
+  - 'preview-bottom.png'
+  - 'preview-console.txt'
+```
+Теперь коммиты только с памятью/артефактами **вообще не запускают** workflow → петля закрыта на уровне триггера, независимо от текста коммита. Коммиты кода/воркфлоу триггерят как раньше.
 
 ---
 
 ## ЧТО ЖДЁМ (проверить в СЛЕДУЮЩЕМ запуске)
-- **Жду run 49646248603** (коммит `dist manifest [skip ci]`, 21:00:39Z) — довести до `completed`.
+- Прогон на коммите с `paths-ignore` (без `[skip ci]`) — он должен дойти до `completed`, т.к. STATUS.md-коммит после него уже НЕ отменит прогон.
 - Один запрос `get_workflow_status` за запуск, без цикла.
 
 ### Критерий успеха (все пункты)
@@ -69,6 +83,7 @@
 
 ## Известные проблемы / на заметку
 - `get_workflow_status` пишет шаблон «APK собран и отправлен на сервер» — для этого репо это **ЛОЖЬ**, игнорировать.
+- **`write_file` не умеет задавать сообщение коммита** → поставить `[skip ci]` своими коммитами НЕВОЗМОЖНО. Именно поэтому петля закрыта через `paths-ignore` в воркфлоу.
 - `App.js` правился извне между запусками — **перед правкой всегда перечитывать файл**.
 - Локальный `npm run build` в этой среде НЕ поднимается (cwd/spawn) — сборку проверяем только через CI.
 - `BUILD_ERROR.md`, `SMOKE_ERROR.md`, `DIST_MANIFEST.md`, `SMOKE_OK.md` — оставлять в репо.
