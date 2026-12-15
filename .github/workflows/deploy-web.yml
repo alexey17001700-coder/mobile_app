@@ -103,3 +103,58 @@ jobs:
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
+
+      # Smoke-check живого сайта. Зелёный build ≠ живой сайт.
+      # Запускается ПОСЛЕ деплоя, проверяет реальные HTTP-ответы Pages.
+      - name: Smoke check (live site)
+        run: |
+          set -euo pipefail
+          REPO="${{ github.event.repository.name }}"
+          OWNER="${{ github.repository_owner }}"
+          BASE="https://$OWNER.github.io/$REPO"
+
+          fail() { echo "::error::$1"; echo "❌ $1"; exit 1; }
+
+          echo "🌐 Smoke-check: $BASE/"
+          echo "Ждём 45с — Pages иногда отдаёт кэш."
+          sleep 45
+
+          # 1) Главная страница → 200
+          code=$(curl -s -o index.html -w "%{http_code}" -L "$BASE/")
+          echo "GET $BASE/ → HTTP $code"
+          [ "$code" = "200" ] || fail "Главная страница вернула HTTP $code"
+
+          # 2) В HTML есть точка монтирования React
+          grep -q '<div id="root"' index.html || fail 'В HTML нет <div id="root"'
+
+          # 3) Пути с префиксом /<repo>/assets/ (не /assets/ и не ./assets/)
+          grep -q "/$REPO/assets/" index.html || fail "В HTML нет путей с префиксом /$REPO/assets/"
+
+          # 4) Первый .js-ассет → 200
+          js=$(grep -oE "/$REPO/assets/[^\"']+\.js" index.html | head -n1)
+          [ -n "$js" ] || fail "В HTML не найден .js-ассет"
+          code=$(curl -s -o /dev/null -w "%{http_code}" -L "$BASE$js")
+          echo "GET $js → HTTP $code"
+          [ "$code" = "200" ] || fail "JS-ассет $js вернул HTTP $code"
+
+          # 5) Первый .css-ассет → 200
+          css=$(grep -oE "/$REPO/assets/[^\"']+\.css" index.html | head -n1)
+          [ -n "$css" ] || fail "В HTML не найден .css-ассет"
+          code=$(curl -s -o /dev/null -w "%{http_code}" -L "$BASE$css")
+          echo "GET $css → HTTP $code"
+          [ "$code" = "200" ] || fail "CSS-ассет $css вернул HTTP $code"
+
+          # 6) Минимум один .woff2 из сборки → 200 (шрифты реально отдаются)
+          curl -s -L "$BASE$css" -o app.css
+          font=$(grep -oE "/$REPO/assets/[^)\"']+\.woff2" app.css | head -n1)
+          [ -n "$font" ] || fail "В CSS нет ни одного .woff2 — шрифты не попали в сборку"
+          code=$(curl -s -o /dev/null -w "%{http_code}" -L "$BASE$font")
+          echo "GET $font → HTTP $code"
+          [ "$code" = "200" ] || fail "Шрифт $font вернул HTTP $code"
+
+          # 7) Никаких CDN-запросов к Google Fonts
+          if grep -qiE "fonts\.(googleapis|gstatic)" index.html app.css; then
+            fail "Найден запрос к Google Fonts CDN — шрифты должны быть локальными"
+          fi
+
+          echo "✅ Smoke-check пройден: HTML 200 · #root есть · /$REPO/assets/ в путях · JS/CSS/woff2 → 200 · CDN нет."
