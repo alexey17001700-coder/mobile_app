@@ -654,6 +654,10 @@
   .core__ticks,
   .core__ring,
   .core__orb,
+  .orb__halo,
+  .orb__ticks,
+  .orb__ring,
+  .orb__core,
   .glass {
     animation: none;
   }
