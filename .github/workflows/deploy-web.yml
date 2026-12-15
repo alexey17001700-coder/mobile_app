@@ -214,6 +214,66 @@ jobs:
 
           echo "✅ Smoke-check пройден: HTML 200 · #root есть · /$REPO/assets/ в путях · JS/CSS/woff2 → 200 · CDN нет."
 
+      # Smoke-check зелёный → фиксируем факт файлом в репо (память между запусками).
+      - name: Write SMOKE_OK.md
+        if: success()
+        run: |
+          {
+            echo "SMOKE_OK"
+            echo ""
+            echo "- timestamp: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "- commit: ${{ github.sha }}"
+            echo "- run: ${{ github.run_id }}"
+          } > SMOKE_OK.md
+          cat SMOKE_OK.md
+
+      # Playwright: снимаем живой сайт. Босс смотрит только файлы в репо,
+      # поэтому кладём скриншоты в preview.png и preview-bottom.png.
+      - name: Screenshot preview (Playwright)
+        if: success()
+        run: |
+          npm install --no-save --no-package-lock playwright@1.47.2
+          npx playwright install --with-deps chromium
+          cat > shot.mjs <<'EOF'
+          import { chromium } from 'playwright'
+          import { writeFileSync } from 'node:fs'
+
+          const url = process.env.PREVIEW_URL
+          const browser = await chromium.launch()
+          const page = await browser.newPage({
+            viewport: { width: 390, height: 844 },
+            deviceScaleFactor: 2
+          })
+
+          const errors = []
+          page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text()) })
+          page.on('pageerror', (e) => errors.push('pageerror: ' + e.message))
+          page.on('requestfailed', (r) => errors.push('requestfailed: ' + r.url()))
+
+          await page.goto(url, { waitUntil: 'networkidle', timeout: 60000 })
+          await page.waitForTimeout(2500)
+          await page.screenshot({ path: 'preview.png' })
+
+          // Скроллим контент до конца: проверяем, что низ не подрезан таб-баром.
+          await page.evaluate(() => {
+            const v = document.querySelector('.view')
+            if (v) v.scrollTop = v.scrollHeight
+          })
+          await page.waitForTimeout(900)
+          await page.screenshot({ path: 'preview-bottom.png' })
+
+          const report = ['console errors: ' + errors.length, ...errors]
+          writeFileSync('preview-console.txt', report.join('\n') + '\n')
+          console.log(report.join('\n'))
+
+          await browser.close()
+          if (errors.length) {
+            console.error('::error::Ошибки в консоли: ' + errors.length)
+            process.exit(1)
+          }
+          EOF
+          PREVIEW_URL="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/" node shot.mjs
+
       # Если smoke-check упал — коммитим его лог в репо, чтобы причину
       # читали из файла, а не гадали по логам Actions.
       - name: Save smoke log on failure
