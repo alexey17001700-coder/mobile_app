@@ -2,16 +2,10 @@ import React from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App.js'
 
-// Шрифты вложены в репо (fontsource) — не с CDN.
-// Иначе в APK офлайн-режим ломается: без сети текст падает на системный шрифт.
-// Веса подобраны по реальному CSS: Unbounded 400/600/800, Manrope 400/500/600/700.
-import '@fontsource/unbounded/400.css'
-import '@fontsource/unbounded/600.css'
-import '@fontsource/unbounded/800.css'
-import '@fontsource/manrope/400.css'
-import '@fontsource/manrope/500.css'
-import '@fontsource/manrope/600.css'
-import '@fontsource/manrope/700.css'
+// Шрифты вложены в репо файлами (src/assets/fonts/*.woff2) + свой @font-face.
+// Никакого CDN и никаких npm-пакетов шрифтов — иначе в APK офлайн-режим ломается,
+// а сборка зависит от резолва чужих exports-карт.
+import './styles/fonts.css'
 
 import './styles/tokens.css'
 import './styles/global.css'
