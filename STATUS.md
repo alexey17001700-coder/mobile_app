@@ -2,57 +2,16 @@
 
 Обновлено: запуск 2026-12-15 — **JARVIS FUI + окно «Агент/Штаб»**
 
-## Состояние: 🟢 JARVIS, шаг 2/8 — живой фон + HUD-ядро + стекло + safe-area СДЕЛАНЫ
-
-## Что сделано в ЭТОМ запуске (шаг 2/8)
-
-### Новые файлы
-- **`src/ui/Backdrop.js`** — живой фон на canvas (без зависимостей, без внешних API):
-  звёздное поле (дрейф вниз + мерцание), радарные кольца от центра + луч-развёртка,
-  перспективная сетка внизу, дрейфующая туманность. DPR-aware, `ResizeObserver`,
-  `prefers-reduced-motion` → рисует один статичный кадр. Цвета читаются из токенов
-  через `getComputedStyle(documentElement)` (`--accent`, `--accent-2`) + принимает
-  проп `accent` (реагирует на переключатель акцента). Новых hex нет.
-- **`src/ui/Core.js`** — HUD-ядро JARVIS (орб): состояния `idle | listening | processing | speaking`,
-  подписи «ожидание / слушаю / обработка / говорю». `processing` меняет цвет на `--accent-2`.
-  Кликабельно + доступно с клавиатуры (Enter/Space). Без эмодзи.
-- **`src/styles/jarvis.css`** — `.jarvis-bg`, `.glass` (+ HUD-уголки через 8 linear-gradient,
-  блик), `.glass--soft`, `.hud-strip/.hud-tag/.hud-rule/.hud-dot`, `.core*` (halo, ticks,
-  2 кольца, орб, readout), `@keyframes core-breathe`, `.safe-bottom`, reduced-motion.
-
-### Изменённые файлы
-- **`src/main.js`** — добавлен импорт `./styles/jarvis.css` (после app.css).
-- **`src/App.js`** — монтируется `<Backdrop accent={accent} />` первым ребёнком `.app`
-  (реальный слой под панелями — иначе backdrop-filter нечего размывать); бренд PULSE → JARVIS, v0.2.0.
-- **`src/screens/Overview.js`** — вместо `.ring` стоит `<Core>` (тап перебирает 4 состояния),
-  добавлен `.hud-strip` (core · state + часы), карточки «Журнал» и «Быстрые действия»
-  переведены на `.glass`/`.glass--soft`. Убран неиспользуемый импорт `Card`.
-
-### safe-area
-- `--tabbar-h: 75px` объявлен в `.app` (app.css, было раньше).
-- `.view`: `padding-bottom: calc(var(--tabbar-h) + 16px + env(safe-area-inset-bottom))` (app.css).
-- Дублирующий хелпер `.safe-bottom` в jarvis.css для будущих окон.
-- `index.html`: `viewport-fit=cover` — уже есть, `env()` работает.
-
-## ⚠️ Проверка
-- **`npm run build` локально ЗАПУСТИТЬ НЕ СМОГ**: в среде нет `npm`
-  (`Failed to spawn 'npm': entity not found`), cwd ограничен. Значит сборку валидирует CI.
-- **CI не подтверждён.** Прогон на коммит этого запуска ещё не проверялся.
-- Файлы перечитаны/записаны, но чтение глазами ≠ проверка. Ждём workflow.
-
-## Следующий шаг (шаг 3/8)
-- **Система окон**: окно разворачивается из узла/панели пружиной (scale+fade+лёгкий поворот+вспышка рамки),
-  драг пальцем с инерцией и ограничением границ, сворачивание обратно в узел, закрытие
-  (крестик / свайп вниз / тап вне). База — `src/lib/spring.js` (`springTo`) и `src/lib/useDragDismiss.js`.
+## Состояние: 🟢 шаг 2/8 закрыт — живой фон + HUD-ядро + стекло + safe-area
 
 ## СХЕМА РОУТЕРА ИЗ myntc (main.ts, репо digital-agency) — ИСТОЧНИК ПРАВДЫ
 Доступ к файлу дан Боссом. Прочитаны: `main.ts` (digital-agency) и клиент `chat.js` (digital-agency).
 
 ### Базовый URL и эндпоинт
-- **PROXY / база роутера:** `https://shtab-boss.duckdns.org:8443` (из `chat.js:1`)
+- **PROXY / база роутера:** `https://shtab-boss.duckdns.org:8443`  (из `chat.js:1`)
 - **Чат:** `POST` на сам PROXY (корень, без пути).
 
-### Формат запроса (chat.js:2547)
+### Формат запроса (как реально шлёт клиент, chat.js:2547)
 ```json
 {
   "messages": [{ "role": "user", "content": "..." }],
@@ -64,35 +23,69 @@
   "isHackerMode": false
 }
 ```
-- Кодовое слово → `userKeys.architectKey` (или `userKeys.zveno`). Сервер сверяет с `ZVENO_CODE_WORD`
-  и сам подставляет реальный `ZVENO_API_KEY`. В репо ключа и слова НЕТ. Клиент хранит слово в localStorage.
-- `model`: `"zveno"` (дефолт) | `"gigachat"` | `"duet"`. `image` — base64 или null.
+- **Кодовое слово** уходит в `userKeys.architectKey`. Сервер сверяет с `ZVENO_CODE_WORD` из `/root/.env`
+  и САМ подставляет `ZVENO_API_KEY`. В коде/репо ключа и слова НЕТ. Клиент хранит слово в localStorage.
+- `model`: `"zveno"` (DeepSeek через Zveno) | `"gigachat"` | `"duet"`. Дефолт — канал Архитектора.
+- `image` — base64 или null. Для v1 — null.
 
 ### Формат ответа
-- Успех: `{ "choices": [{ "message": { "content": "<текст>" } }] }` (main.ts:2962)
-- Ошибка: `{ "success": false, "error": "<текст>" }`, HTTP 400/500 (main.ts:2971) — `choices` НЕ приходит.
+- **Успех:** `{ "choices": [{ "message": { "content": "<текст>" } }] }`  (main.ts:2962)
+- **Ошибка:** `{ "success": false, "error": "<текст>" }`, HTTP 400/500 (main.ts:2971)
 
-### Что портируем (окно «Агент/Штаб», шаг 6/8)
-- localStorage: `jarvis.agent.routerUrl` (дефолт = PROXY выше), `jarvis.agent.codeWord`.
-- `POST <routerUrl>` с телом выше; ответ читать `data.choices[0].message.content`; при `!res.ok` — `data.error`.
-- Секреты не коммитить. CORS → понятная ошибка, не падать. Fallback без слова — локальные команды JARVIS.
+### Что портируем в приложение (шаг 6)
+- localStorage: `jarvis.agent.routerUrl` (дефолт = PROXY), `jarvis.agent.codeWord`.
+- Тело запроса — ровно как выше. Ответ — `data.choices[0].message.content`; при `!res.ok` — `data.error`.
+- Секреты не коммитить. CORS-ошибка → понятное сообщение, не падать. Fallback — локальные команды.
 
-## План 8 шагов
-1. ✅ myntc/main.ts — схема роутера выписана.
-2. ✅ Живой фон + HUD-ядро + стеклянные панели + safe-area.
-3. ⏳ Система окон (разворот/сворачивание/драг, spring).
-4. Командный бар + парсер + роутер окон + демо-окна.
-5. Окно «Настройки агента» + проверка подключения.
-6. Окно «Агент/Штаб» на функциях из myntc (запрос, чат, история, ошибки/CORS).
-7. Голос (Web Speech + speechSynthesis) + вибрация + журнал + полировка.
-8. Финальный smoke-check + preview.png.
+---
+
+## ШАГ 2/8 — ЧТО СДЕЛАНО (этот запуск)
+
+### Новые файлы
+- **`src/ui/Backdrop.js`** — живой фон: canvas-звёздное поле (130 звёзд с глубиной z → размер/яркость/параллакс),
+  туманность (2 радиальных пятна акцента, дрейф 34с), 3D-сетка в перспективе (движется к горизонту, 12с),
+  3 радарных кольца (расходятся, 9с, со сдвигом фазы), сканирующая линия (11с), слой растворения краёв в `--bg`.
+  Цвет звёзд = проп `accent` (ref, чтобы смена акцента не перезапускала цикл). `prefers-reduced-motion` — один кадр без цикла.
+  Параллакс: пишет `--px/--py` в `documentElement` (только при реальном сдвиге, шаг 0.005).
+- **`src/ui/HudCore.js`** — орб: 72 SVG-тика (каждый 6-й — «мажорный»), 3 кольца (сплошное/пунктирное/акцент-2),
+  дышащее ядро, подпись состояния. Состояния `listening / processing / speaking` — только визуал (логика голоса — шаг 7).
+- **`src/ui/Glass.js`** — стеклянная панель: `backdrop-filter: blur(16px) saturate(1.2)`, фон `surface` 55%,
+  рамка `accent` 28%, блик, 4 уголка-кронштейна, idle-плавание (`fui-float`, сдвиг фазы через `--float-delay`),
+  параллакс от `--px/--py` с коэффициентом `--depth`.
+- **`src/styles/jarvis.css`** — все стили фона/орба/стекла. **Новых hex нет** — только `color-mix` из токенов.
+- **`src/screens/Core.js`** — экран «Ядро»: орб (тап → смена состояния), стеклянная панель «Системы»
+  (часы, канал, роутер, аптайм), стеклянная панель «Узлы» (6 узлов-заготовок: Задачи, Заметки, Журнал, Агент, Системы, Настройки).
+
+### Изменённые файлы
+- **`src/App.js`** — переписан целиком. ⚠️ Файл изменился между запусками (появился проп `accent`, `v0.2.0`),
+  и в нём были **два реальных бага**: `IconLayers` и `Core` использовались, но не импортировались → рантайм-краш
+  → Playwright-шаг smoke-check упал бы на console error. Исправлено: добавлены импорты `IconLayers`, `Core`, `Backdrop`.
+  Добавлен таб «Ядро» (первый), `Backdrop` рендерится над контентом, бренд PULSE → JARVIS.
+- **`src/main.js`** — добавлен `import './styles/jarvis.css'` после `app.css`.
+
+### Safe-area (п.4)
+- Уже закрыто в предыдущем запуске и **проверено сейчас чтением** `src/styles/app.css`:
+  `--tabbar-h: 75px` + `.view { padding: 18px 18px calc(var(--tabbar-h) + 16px + env(safe-area-inset-bottom)); min-height: 0 }`.
+  Экран «Ядро» лежит внутри `.view` → наследует отступ, нижняя панель не подрезается. Новый фикс не требовался.
+
+### Сохранено (п.5)
+Unbounded/Manrope (локальные woff2), `spring.js`, SVG-иконки (эмодзи нет), палитра/радиусы из `tokens.css`,
+кастомные контролы (`Controls.js`). Base `/mobile_app/` не тронут. Capacitor/android/package-lock.json не тронуты.
+
+---
+
+## Следующий шаг (шаг 3/8)
+- Система окон: разворот из узла (spring: scale+fade+поворот+вспышка рамки, overshoot), сворачивание,
+  закрытие (крестик / свайп вниз / тап вне), драг пальцем с инерцией и ограничением границ, прилипание к краям.
+
+## Известные проблемы / на заметку
+- `App.js` правился извне между запусками — **перед правкой всегда перечитывать файл**, не доверять прошлому чтению.
+- `get_workflow_status` пишет шаблон «APK собран» — для этого репо это ЛОЖЬ, игнорировать.
+- `BUILD_ERROR.md`, `SMOKE_ERROR.md`, `DIST_MANIFEST.md` — оставлять в репо.
 
 ## НЕ трогать до «ок, собирай APK»
 - Capacitor (`@capacitor/*`), `android/`, `package-lock.json`.
 - main.ts (digital-agency) — только чтение, по разрешению Босса.
-
-## Файлы-диагностика (оставлять)
-- `BUILD_ERROR.md`, `SMOKE_ERROR.md`, `DIST_MANIFEST.md`, `STATUS.md`.
 
 ## Preview
 https://alexey17001700-coder.github.io/mobile_app/
