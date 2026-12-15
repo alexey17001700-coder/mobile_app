@@ -1,29 +1,41 @@
 # STATUS — mobile_app
 
-Обновлено: запуск от 2026-12-15 (после фикса smoke-check)
+Обновлено: запуск от 2026-12-15 (правка нижнего отступа + SMOKE_OK + Playwright)
 
-## Состояние: ✅ ЗЕЛЁНОЕ
-
-- Последний run: **49627167302** — `completed` / **success** (коммит `dist manifest [skip ci]`, 2026-12-15T19:26:13Z)
-- Предыдущий run 49627086219 — прошёл, его артефакты в `DIST_MANIFEST.md` (коммит 687c0617)
-- Smoke-check: **зелёный** — `SMOKE_ERROR.md` не перезаписывался после 49626245522 (файл устаревший, от прогона ДО фикса). Значит после фикса падений не было.
+## Состояние: 🟡 ПРАВКИ ЗАПУШЕНЫ, ЖДЁМ ПРОГОН
 
 ## Что сделано в этом запуске
-- Прочитал STATUS.md (не было — создан).
-- Один раз проверил run: `completed` / `success`.
-- Прочитал `SMOKE_ERROR.md` (устаревший) и `DIST_MANIFEST.md` — подтверждение ниже.
+1. **Нижний отступ под таб-бар (фикс подрезанных карточек):**
+   - `src/styles/app.css`: добавлен токен `--tabbar-h: 75px` в `.app` (8 + [8+22+5+16+8] + 8).
+   - `.view`: `padding: 18px 18px calc(var(--tabbar-h) + 16px + env(safe-area-inset-bottom))` (было `env(...) + 104px`).
+   - `.view`: добавлен `min-height: 0` — защита от сломанного внутреннего скролла во flex-контейнере.
+2. **SMOKE_OK.md:** новый шаг `Write SMOKE_OK.md` (`if: success()`) — пишет `SMOKE_OK` + timestamp + commit SHA + run id.
+3. **Playwright-скриншот:** новый шаг `Screenshot preview (Playwright)` (`if: success()`) —
+   headless Chromium, viewport 390×844, ждёт 2.5с, ловит console/pageerror/requestfailed,
+   снимает `preview.png` (верх) и `preview-bottom.png` (скролл `.view` в конец),
+   пишет `preview-console.txt`. Если есть ошибки в консоли — `exit 1`.
+4. **Публикация артефактов:** шаг `Publish smoke artifacts` (`if: always()`) коммитит
+   `SMOKE_OK.md`, `preview.png`, `preview-bottom.png`, `preview-console.txt` с `[skip ci]`.
 
-## Подтверждения (по фактам из DIST_MANIFEST.md, run 49627086219)
-- `dist/index.html`: пути с префиксом — `/mobile_app/assets/index-cSDN7RXo.js`, `/mobile_app/assets/index-KgPvagUo.css` → base применён.
-- Все **12 `.woff2`** реально в `dist/assets/` (Unbounded 400/600/800 + Manrope 400/500/700 × cyrillic+latin).
-- Шрифты — свои файлы из репо, CDN (`fonts.googleapis`/`fonts.gstatic`) не используется.
+## Почему 404 был и что с ним (закрыто ранее)
+Баг в smoke-check: двойной префикс `/mobile_app/mobile_app/assets/...`. В HTML путь уже с
+префиксом (base применён). Исправлено: ассеты качаются от `HOST` без дублирования + ретраи + cache-buster.
 
-## Причина прежнего 404 (закрыта)
-Баг был в моём smoke-check: к URL клеился двойной префикс (`/mobile_app/mobile_app/assets/...`), т.к. в HTML путь уже с префиксом. Исправлено: JS/CSS/woff2 качаются от `HOST` без дублирования + ретраи + cache-buster.
+## Ждём
+- Прогон на коммите с этими правками (без `[skip ci]` → workflow стартует сам).
+- Если `in_progress` → проверить в следующем запуске.
+- Если `success` → прочитать `SMOKE_OK.md` и `preview-console.txt`.
 
 ## Следующий шаг
-- Задача не осталось: smoke-check зелёный → **финальный отчёт Боссу**.
-- Ждём: ничего. Capacitor/android/package-lock.json — НЕ трогать до «ок, собирай APK».
+- Один запрос `get_workflow_status`. Если `success` и `SMOKE_OK.md` есть → финальный отчёт Боссу.
+- Если `failure` → прочитать `SMOKE_ERROR.md`, диагноз, чинить.
+
+## Известные проблемы
+- `get_workflow_status` пишет шаблон «APK собран и отправлен на сервер» — **ложь для этого репо**.
+- `BUILD_ERROR.md` устаревший (прогон 49610977047) — оставлен намеренно.
+
+## НЕ трогать до «ок, собирай APK»
+- Capacitor (`@capacitor/*`), `android/`, `package-lock.json`.
 
 ## Preview
 https://alexey17001700-coder.github.io/mobile_app/
