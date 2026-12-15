@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Card, Btn, Bar } from '../ui/Controls.js'
 import { IconBolt, IconLayers, IconShield } from '../ui/Icons.js'
+import Core from '../ui/Core.js'
 
 const FEED = [
   { text: 'Сборка статики прошла без ошибок', time: '09:41', warn: false },
@@ -8,8 +9,10 @@ const FEED = [
   { text: 'Шрифты вложены в репо ✓', time: '09:44', warn: false },
   { text: 'Пружина драга откалибрована: k=180, c=24', time: '09:51', warn: false },
   { text: 'Capacitor ещё не подключён — ждём «ок»', time: '09:55', warn: true },
-  { text: 'Итерация дизайна №1 открыта', time: '10:02', warn: false }
+  { text: 'JARVIS FUI: живой фон + HUD-ядро', time: '10:02', warn: false }
 ]
+
+const CORE_STATES = ['idle', 'listening', 'processing', 'speaking']
 
 function useClock() {
   const [now, setNow] = useState(() => new Date())
@@ -26,35 +29,38 @@ function useClock() {
 export default function Overview() {
   const clock = useClock()
   const [load, setLoad] = useState(72)
+  const [coreState, setCoreState] = useState('idle')
+
+  const nextState = () =>
+    setCoreState((s) => CORE_STATES[(CORE_STATES.indexOf(s) + 1) % CORE_STATES.length])
 
   return (
     <div className="stack">
       <div className="screen-head">
         <h1>Обзор</h1>
-        <p>Живой прототип интерфейса. Тапай — всё реагирует пружиной.</p>
+        <p>Тапни по ядру — оно проходит цикл: ожидание → слушаю → обработка → говорю.</p>
       </div>
 
-      <Card
-        className="card--accent"
-        title="Пульс приложения"
-        right={<span className="badge mono">{clock}</span>}
-      >
-        <div className="ring" style={{ '--val': load }}>
-          <div className="ring__inner">
-            <span className="ring__value">{load}%</span>
-            <span className="ring__label">готовность</span>
+      <section className="glass">
+        <div className="glass__body">
+          <Core value={load} state={coreState} onClick={nextState} />
+          <div className="hud-strip" style={{ marginTop: 16 }}>
+            <span className={`hud-dot ${coreState === 'processing' ? 'hud-dot--magma' : ''}`} />
+            <span className="hud-tag">core · {coreState}</span>
+            <span className="hud-rule" />
+            <span className="hud-tag">{clock}</span>
+          </div>
+          <div style={{ marginTop: 14 }}>
+            <Bar label="Веб-версия" value={load} />
+          </div>
+          <div className="row-between" style={{ marginTop: 16, gap: 10 }}>
+            <Btn variant="ghost" onClick={() => setLoad((v) => Math.max(8, v - 9))}>
+              −9%
+            </Btn>
+            <Btn onClick={() => setLoad((v) => Math.min(100, v + 7))}>+7%</Btn>
           </div>
         </div>
-        <div style={{ marginTop: 18 }}>
-          <Bar label="Веб-версия" value={load} />
-        </div>
-        <div className="row-between" style={{ marginTop: 16, gap: 10 }}>
-          <Btn variant="ghost" onClick={() => setLoad((v) => Math.max(8, v - 9))}>
-            −9%
-          </Btn>
-          <Btn onClick={() => setLoad((v) => Math.min(100, v + 7))}>+7%</Btn>
-        </div>
-      </Card>
+      </section>
 
       <div className="grid2 stagger">
         <div className="tile" style={{ '--i': 0 }}>
@@ -64,7 +70,7 @@ export default function Overview() {
         </div>
         <div className="tile tile--accent" style={{ '--i': 1 }}>
           <span className="tile__label">Модулей</span>
-          <span className="tile__value">11</span>
+          <span className="tile__value">13</span>
           <span className="tile__note">оболочка · киты · экраны</span>
         </div>
         <div className="tile" style={{ '--i': 2 }}>
@@ -79,36 +85,48 @@ export default function Overview() {
         </div>
       </div>
 
-      <Card title="Журнал" right={<span className="mono dim">stagger 40ms</span>}>
-        <div className="feed stagger">
-          {FEED.map((f, i) => (
-            <div className="feed__row" key={f.time + f.text} style={{ '--i': i }}>
-              <span className={`feed__dot ${f.warn ? 'feed__dot--warn' : ''}`} />
-              <span className="feed__text">{f.text}</span>
-              <span className="feed__time mono">{f.time}</span>
-            </div>
-          ))}
-        </div>
-      </Card>
-
-      <Card title="Быстрые действия">
-        <div className="stack" style={{ gap: 10 }}>
-          <Btn block>
-            <IconBolt width={18} height={18} />
-            Проверить сборку
-          </Btn>
-          <div className="row-between" style={{ gap: 10 }}>
-            <Btn variant="outline" onClick={() => {}} style={{ flex: 1 }}>
-              <IconLayers width={18} height={18} />
-              Слои
-            </Btn>
-            <Btn variant="ghost" onClick={() => {}} style={{ flex: 1 }}>
-              <IconShield width={18} height={18} />
-              Логи
-            </Btn>
+      <section className="glass glass--soft">
+        <div className="glass__body">
+          <div className="row-between" style={{ marginBottom: 12 }}>
+            <h3 className="card__title">Журнал</h3>
+            <span className="hud-tag">stagger 40ms</span>
+          </div>
+          <div className="feed stagger">
+            {FEED.map((f, i) => (
+              <div className="feed__row" key={f.time + f.text} style={{ '--i': i }}>
+                <span className={`feed__dot ${f.warn ? 'feed__dot--warn' : ''}`} />
+                <span className="feed__text">{f.text}</span>
+                <span className="feed__time mono">{f.time}</span>
+              </div>
+            ))}
           </div>
         </div>
-      </Card>
+      </section>
+
+      <section className="glass glass--soft">
+        <div className="glass__body">
+          <div className="row-between" style={{ marginBottom: 12 }}>
+            <h3 className="card__title">Быстрые действия</h3>
+            <span className="hud-tag">hud</span>
+          </div>
+          <div className="stack" style={{ gap: 10 }}>
+            <Btn block>
+              <IconBolt width={18} height={18} />
+              Проверить сборку
+            </Btn>
+            <div className="row-between" style={{ gap: 10 }}>
+              <Btn variant="outline" onClick={() => {}} style={{ flex: 1 }}>
+                <IconLayers width={18} height={18} />
+                Слои
+              </Btn>
+              <Btn variant="ghost" onClick={() => {}} style={{ flex: 1 }}>
+                <IconShield width={18} height={18} />
+                Логи
+              </Btn>
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
   )
 }
