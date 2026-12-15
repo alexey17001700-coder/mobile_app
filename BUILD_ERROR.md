@@ -1,6 +1,6 @@
 # BUILD ERROR
 
-Прогон: 49610874535 · коммит: 3a3ee47b1e45d5c24363b239ca464f04a6d69f38
+Прогон: 49610977047 · коммит: c15c6f5dde42d710c3f4af512c8a294ef3b89e4d
 
 ```
 
@@ -10,7 +10,7 @@
 [36mvite v5.4.21 [32mbuilding for production...[36m[39m
 transforming...
 [32m✓[39m 2 modules transformed.
-[31mx[39m Build failed in 36ms
+[31mx[39m Build failed in 40ms
 [31merror during build:
 [31m[vite:build-import-analysis] [plugin vite:build-import-analysis] src/main.js (17:21): Failed to parse source for import analysis because the content contains invalid JS syntax. If you are using JSX, make sure to name the file with the .jsx or .tsx extension.[31m
 file: [36m/home/runner/work/mobile_app/mobile_app/src/main.js:17:21[31m
