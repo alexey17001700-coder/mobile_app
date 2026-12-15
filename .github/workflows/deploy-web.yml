@@ -162,3 +162,28 @@ jobs:
           fi
 
           echo "✅ Smoke-check пройден: HTML 200 · #root есть · /$REPO/assets/ в путях · JS/CSS/woff2 → 200 · CDN нет."
+
+      # Если smoke-check упал — коммитим его лог в репо, чтобы причину
+      # читали из файла, а не гадали по логам Actions.
+      - name: Save smoke log on failure
+        if: failure()
+        continue-on-error: true
+        run: |
+          {
+            echo "# SMOKE ERROR"
+            echo ""
+            echo "Прогон: ${{ github.run_id }} · коммит: ${{ github.sha }}"
+            echo ""
+            echo '```'
+            if [ -f smoke.log ]; then
+              tail -c 8000 smoke.log
+            else
+              echo "smoke.log не создан — падение ДО smoke-check (шаг Deploy / deploy-pages)."
+            fi
+            echo '```'
+          } > SMOKE_ERROR.md
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add SMOKE_ERROR.md
+          git commit -m "smoke error log [skip ci]" || true
+          git push || true
