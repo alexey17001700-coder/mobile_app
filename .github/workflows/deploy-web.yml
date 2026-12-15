@@ -3,6 +3,18 @@ name: Deploy Web (GitHub Pages)
 on:
   push:
     branches: [main]
+    # Коммиты только с артефактами/памятью НЕ должны запускать новый прогон,
+    # иначе каждый прогон, пушащий SMOKE_OK.md/preview.png, отменяет сам себя
+    # (concurrency: cancel-in-progress) — бесконечная петля in_progress.
+    paths-ignore:
+      - 'STATUS.md'
+      - 'SMOKE_OK.md'
+      - 'SMOKE_ERROR.md'
+      - 'BUILD_ERROR.md'
+      - 'DIST_MANIFEST.md'
+      - 'preview.png'
+      - 'preview-bottom.png'
+      - 'preview-console.txt'
   workflow_dispatch:
 
 # contents: write нужен для комментария со ссылкой к коммиту и для BUILD_ERROR.md.
