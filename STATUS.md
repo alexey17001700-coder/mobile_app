@@ -2,7 +2,7 @@
 
 Обновлено: 2026-12-15 — **JARVIS FUI + окно «Агент/Штаб»**
 
-## Состояние: 🟡 шаг 2/8 — код готов, зелёный CI на новом коде НЕ подтверждён
+## Состояние: 🟡 шаг 2/8 — ждём прогон, артефакты ещё не в репо
 
 ---
 
@@ -17,33 +17,40 @@
 
 ---
 
-## ЧТО СДЕЛАНО В ЭТОМ ЗАПУСКЕ (шаг 2/8 — хвост: сборка + smoke-check)
+## ЧТО СДЕЛАНО В ЭТОМ ЗАПУСКЕ (шаг 2/8 — хвост: проверка прогона и артефактов)
 
-### Найдено чтением файлов (не по памяти)
-- `src/main.js`: дубль импорта убран — осталась одна строка `import './styles/jarvis.css'` (строка 13). Последний коммит файла: **2026-12-15T19:59:49Z** → фикс закоммичен.
-- Последний прогон по `get_workflow_status`: **49634081916 · completed · success** (20:00:09Z).
-- **НО артефактов прогона в репо НЕТ:** `SMOKE_OK.md`, `preview.png`, `preview-bottom.png`, `preview-console.txt` — отсутствуют (проверено `list_repo_files` + `read_file`). Есть только `DIST_MANIFEST.md`, `BUILD_ERROR.md` (18:07:50Z), `SMOKE_ERROR.md` (19:23:01Z, старый прогон 49626245522).
+### Проверено вызовами
+- Прочитан `STATUS.md` (память между запусками).
+- `get_workflow_status` (mobile_app): **in_progress** — run **49646248603**, коммит `dist manifest [skip ci]`, **21:00:39Z**.
+- `list_repo_files` (корень): есть `AGENTS.md`, `BUILD_ERROR.md`, `DIST_MANIFEST.md`, `README.md`, `SMOKE_ERROR.md`, `STATUS.md`, `index.html`, `package.json`, `vite.config.js`.
+  **`SMOKE_OK.md`, `preview.png`, `preview-bottom.png`, `preview-console.txt` — ОТСУТСТВУЮТ.**
 
-### Диагноз (почему артефактов нет, хотя прогон «success»)
-Джоба `deploy` чекаутит триггерный SHA, а джоба `build` **уже запушила** коммит `dist manifest [skip ci]`.
-Локальная `main` в `deploy` отстала → `git push` **отклоняется (non-fast-forward)**, а `|| true` + `continue-on-error: true` это скрывают.
-Итог: прогон зелёный, но `SMOKE_OK.md` и скриншоты **не доезжают в репо**. Подтвердить зелёный smoke-check было нечем.
-
-### Починено
-- **`.github/workflows/deploy-web.yml`** — в шагах `Save smoke log on failure` и `Publish smoke artifacts` перед `git push` добавлено
-  `git pull --rebase --autostash origin main || true`. Проверено чтением строк 294–320.
+### Вывод
+Прогон ещё идёт (in_progress). Артефакты smoke-check в репо не появились → зелёный smoke-check на новом коде **не подтверждён**.
+Причина, по которой артефакты могли не доезжать (non-fast-forward в джобе `deploy`), ранее починена:
+в `.github/workflows/deploy-web.yml` перед `git push` добавлено `git pull --rebase --autostash origin main || true`.
+Проверить эффект фикса можно только после `completed`.
 
 ---
 
-## ЧТО ЖДЁМ (проверить в следующем запуске)
-- Прогон от коммита с этим `STATUS.md`. Предыдущий пуш (фикс workflow) дал **run 49646088542** (20:59:53Z, queued) —
-  он будет **отменён** новым пушем из-за `concurrency: cancel-in-progress: true`, это нормально.
-- **Критерий успеха:** в репо появился `SMOKE_OK.md` (значит smoke-check реально прошёл) + `preview.png` и `preview-console.txt` (0 console errors).
+## ЧТО ЖДЁМ (проверить в СЛЕДУЮЩЕМ запуске)
+- **Жду run 49646248603** (коммит `dist manifest [skip ci]`, 21:00:39Z) — довести до `completed`.
+- Один запрос `get_workflow_status` за запуск, без цикла.
+
+### Критерий успеха (все пункты)
+1. run `completed` / `success`;
+2. в репо есть **`SMOKE_OK.md`** (строка `SMOKE_OK` + timestamp + commit SHA);
+3. в репо есть **`preview.png`** (и `preview-bottom.png`);
+4. в репо есть **`preview-console.txt`** — console errors пусто;
+5. `SMOKE_ERROR.md` **не перезаписан новее 19:23:01Z** (значит падений не было).
+
+### Если failure
+- Прочитать `SMOKE_ERROR.md` (или `BUILD_ERROR.md`, если упал build), показать точную строку ошибки, чинить.
 
 ## Следующий шаг
-- Если `SMOKE_OK.md` есть и `preview-console.txt` без ошибок → **шаг 2/8 закрыт** → **шаг 3/8: система окон**
-  (разворот из узла spring-анимацией, сворачивание, закрытие крестик/свайп/тап вне, драг с инерцией и границами).
-- Если `SMOKE_ERROR.md` перезаписан новым прогоном → разобрать его и чинить.
+- При выполнении критерия → **шаг 2/8 закрыт** → **шаг 3/8: система окон**
+  (разворот из узла spring-анимацией scale+fade+поворот+вспышка рамки, сворачивание обратно в узел,
+  закрытие крестик/свайп вниз/тап вне, драг с инерцией и ограничением границ экрана).
 
 ---
 
@@ -54,6 +61,7 @@
 - `src/styles/jarvis.css` — все стили фона/орба/стекла; **новых hex нет** (только `color-mix` из `tokens.css`).
 - `src/screens/Core.js` — экран «Ядро»: орб + панели «Системы» и «Узлы».
 - `src/App.js` — таб «Ядро» первым, `Backdrop` над контентом, бренд PULSE → JARVIS.
+- `src/main.js` — дубль импорта `jarvis.css` убран (осталась одна строка, стр. 13); коммит **19:59:49Z**.
 - **Safe-area:** `src/styles/app.css` → `--tabbar-h: 75px` + `.view { padding: 18px 18px calc(var(--tabbar-h) + 16px + env(safe-area-inset-bottom)); min-height: 0 }`.
 - Сохранены: локальные woff2 (12), `spring.js`, SVG-иконки (эмодзи нет), палитра/радиусы, кастомные контролы. Base `/mobile_app/` не тронут.
 
