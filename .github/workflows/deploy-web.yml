@@ -146,18 +146,36 @@ jobs:
           set -uo pipefail
           REPO="${{ github.event.repository.name }}"
           OWNER="${{ github.repository_owner }}"
-          BASE="https://$OWNER.github.io/$REPO"
+          HOST="https://$OWNER.github.io"
+          BASE="$HOST/$REPO"
 
           fail() { echo "::error::$1"; echo "❌ $1"; exit 1; }
+
+          # Достаёт HTTP-код с ретраями: Pages CDN иногда отдаёт кэш.
+          # Сообщения о попытках уходят в stderr, чтобы не попали в $(...) результата.
+          fetch_code() {
+            local url="$1" code=""
+            for i in 1 2 3 4 5 6; do
+              code=$(curl -s -o /dev/null -w "%{http_code}" -L "$url")
+              [ "$code" = "200" ] && break
+              echo "  попытка $i: HTTP $code — ждём 15с" >&2
+              sleep 15
+            done
+            printf '%s' "$code"
+          }
 
           echo "🌐 Smoke-check: $BASE/"
           echo "Ждём 45с — Pages иногда отдаёт кэш."
           sleep 45
 
           # 1) Главная страница → 200
-          code=$(curl -s -o index.html -w "%{http_code}" -L "$BASE/")
+          code=$(fetch_code "$BASE/")
           echo "GET $BASE/ → HTTP $code"
           [ "$code" = "200" ] || fail "Главная страница вернула HTTP $code"
+
+          # Свежий HTML в обход кэша CDN (cache-buster), чтобы хэши ассетов
+          # совпадали с текущим деплоем.
+          curl -s -L "$BASE/?cb=$RANDOM" -o index.html
 
           # 2) В HTML есть точка монтирования React
           grep -q '<div id="root"' index.html || fail 'В HTML нет <div id="root"'
