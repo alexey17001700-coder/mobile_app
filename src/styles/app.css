@@ -1,0 +1,455 @@
+.app {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+}
+
+/* реальный фон под полупрозрачными панелями */
+.app::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(
+      110% 60% at 50% -8%,
+      color-mix(in srgb, var(--accent) 14%, transparent),
+      transparent 62%
+    ),
+    radial-gradient(90% 50% at 100% 110%, var(--accent-2-dim), transparent 60%), var(--bg);
+  transition: background var(--t-slow) linear;
+}
+
+/* ---------- шапка ---------- */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: calc(env(safe-area-inset-top) + 14px) 18px 14px;
+  background: color-mix(in srgb, var(--bg) 78%, transparent);
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--line);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+.brand__mark {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, var(--accent), transparent 55%, var(--accent-2) 88%, var(--accent));
+  animation: spin 7s linear infinite;
+}
+
+.brand__mark::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  background: var(--bg);
+}
+
+.brand__core {
+  position: relative;
+  z-index: 1;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 16px var(--accent);
+  animation: pulse 2.4s var(--spring-soft) infinite;
+}
+
+.brand__name {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+}
+
+.brand__sub {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.pill {
+  flex: 0 0 auto;
+  padding: 5px 11px;
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--muted);
+}
+
+/* ---------- контент ---------- */
+.view {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  padding: 18px 18px calc(env(safe-area-inset-bottom) + 104px);
+  animation: fade var(--t-mid) linear both;
+}
+
+.screen-head {
+  margin-bottom: 16px;
+}
+
+.screen-head h1 {
+  font-size: 26px;
+  line-height: 1.15;
+}
+
+.screen-head p {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.grid2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+/* ---------- карточки ---------- */
+.card {
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--elev);
+  overflow: hidden;
+}
+
+.card--accent {
+  border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+  box-shadow: var(--glow);
+}
+
+.card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 16px 16px 0;
+}
+
+.card__title {
+  font-size: 14px;
+  letter-spacing: 0.01em;
+}
+
+.card__body {
+  padding: 14px 16px 16px;
+}
+
+/* ---------- кольцо прогресса ---------- */
+.ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 132px;
+  height: 132px;
+  margin: 0 auto;
+  border-radius: 50%;
+  background: conic-gradient(var(--accent) calc(var(--val, 0) * 1%), var(--surface-2) 0);
+  transition: --val var(--t-slow) var(--spring);
+}
+
+.ring::after {
+  content: '';
+  position: absolute;
+  inset: 11px;
+  border-radius: 50%;
+  background: var(--surface);
+}
+
+.ring__inner {
+  position: relative;
+  z-index: 1;
+  text-align: center;
+}
+
+.ring__value {
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.ring__label {
+  display: block;
+  margin-top: 5px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* ---------- плитки ---------- */
+.tile {
+  padding: 15px;
+  border-radius: var(--r-md);
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.tile__label {
+  font-size: 11px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.tile__value {
+  display: block;
+  margin-top: 8px;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.tile__note {
+  display: block;
+  margin-top: 7px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.tile--accent .tile__value {
+  color: var(--accent);
+}
+
+/* ---------- лента ---------- */
+.feed {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.feed__row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 12px 13px;
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+}
+
+.feed__dot {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 12px var(--accent);
+}
+
+.feed__dot--warn {
+  background: var(--accent-2);
+  box-shadow: 0 0 12px var(--accent-2);
+}
+
+.feed__text {
+  flex: 1;
+  min-width: 0;
+  font-size: 13.5px;
+}
+
+.feed__time {
+  flex: 0 0 auto;
+  color: var(--muted);
+}
+
+/* ---------- строки задач (драг) ---------- */
+.row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border-radius: var(--r-md);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  touch-action: pan-y;
+  will-change: transform;
+  user-select: none;
+}
+
+.row::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 1px solid var(--accent-2);
+  opacity: calc(var(--drag, 0) * 0.95);
+  pointer-events: none;
+}
+
+.row__check {
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line-strong);
+  display: grid;
+  place-items: center;
+  transition: transform var(--t-slow) var(--spring), background var(--t-mid) linear,
+    border-color var(--t-mid) linear;
+}
+
+.row__check.is-done {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.row__check:active {
+  transform: scale(0.9);
+}
+
+.row__title {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+}
+
+.row__title.is-done {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.row__tag {
+  flex: 0 0 auto;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* ---------- таб-бар ---------- */
+.tabbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  display: flex;
+  justify-content: space-between;
+  gap: 2px;
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 8px 10px calc(env(safe-area-inset-bottom) + 8px);
+  background: color-mix(in srgb, var(--bg) 86%, transparent);
+  backdrop-filter: blur(20px);
+  border-top: 1px solid var(--line);
+}
+
+.tab {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 4px;
+  border-radius: var(--r-md);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  transition: transform var(--t-slow) var(--spring), color var(--t-mid) linear;
+}
+
+.tab:active {
+  transform: scale(0.93);
+}
+
+.tab.is-active {
+  color: var(--accent);
+}
+
+.tab.is-active svg {
+  filter: drop-shadow(0 0 10px var(--accent));
+}
+
+/* ---------- мелочи ---------- */
+.row-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.swatches {
+  display: flex;
+  gap: 12px;
+}
+
+.swatch {
+  position: relative;
+  width: 46px;
+  height: 46px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  transition: transform var(--t-slow) var(--spring), border-color var(--t-mid) linear;
+}
+
+.swatch:active {
+  transform: scale(0.94);
+}
+
+.swatch.is-active {
+  border-color: var(--text);
+  transform: scale(1.06);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--r-pill);
+  background: var(--accent-dim);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.divider {
+  height: 1px;
+  background: var(--line);
+  margin: 4px 0;
+}
+
+.link {
+  color: var(--accent);
+  text-decoration: none;
+  border-bottom: 1px dashed color-mix(in srgb, var(--accent) 50%, transparent);
+}
