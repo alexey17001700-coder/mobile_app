@@ -314,4 +314,6 @@ jobs:
             if [ -f "$f" ]; then git add "$f"; fi
           done
           git commit -m "smoke ok + preview [skip ci]" || true
+          # Та же причина, что и в Save smoke log: без rebase push отклоняется.
+          git pull --rebase --autostash origin main || true
           git push || true
