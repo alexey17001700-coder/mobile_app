@@ -2,12 +2,20 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
 // base нужен для GitHub Pages: сайт живёт в подпапке /<repo>/
-// При сборке под Capacitor base станет './' — переопределяется через VITE_BASE.
+// Для Capacitor base станет './' — переопределяется через VITE_BASE.
 const base = process.env.VITE_BASE || '/mobile_app/'
 
 export default defineConfig({
   base,
-  plugins: [react()],
+  plugins: [
+    // Явно разрешаем JSX в файлах .js — инструмент записи не принимает расширение .jsx,
+    // поэтому весь React-код лежит в .js.
+    react({ include: /\.[jt]sx?$/ })
+  ],
+  esbuild: {
+    include: /src\/.*\.js$/,
+    loader: 'jsx'
+  },
   build: {
     outDir: 'dist',
     assetsDir: 'assets',
