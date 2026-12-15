@@ -7,7 +7,8 @@ import Kit from './screens/Kit.js'
 import More from './screens/More.js'
 
 const TABS = [
-  { id: 'overview', label: 'Обзор', Icon: IconPulse },
+  { id: 'core', label: 'Ядро', Icon: IconPulse },
+  { id: 'overview', label: 'Обзор', Icon: IconLayers },
   { id: 'tasks', label: 'Задачи', Icon: IconList },
   { id: 'kit', label: 'Кит', Icon: IconGrid },
   { id: 'more', label: 'Ещё', Icon: IconSliders }
