@@ -20,7 +20,7 @@ const ACCENTS = [
 ]
 
 export default function App() {
-  const [tab, setTab] = useState('overview')
+  const [tab, setTab] = useState('core')
   const [accentId, setAccentId] = useState('cyan')
 
   const accent = (ACCENTS.find((a) => a.id === accentId) || ACCENTS[0]).color
