@@ -5,8 +5,15 @@ import { useEffect, useRef } from 'react'
 // Если за стеклом ровный фон — backdrop-filter размывает пустоту и эффекта стекла нет.
 const STAR_COUNT = 130
 
-export default function Backdrop() {
+export default function Backdrop({ accent }) {
   const canvasRef = useRef(null)
+  // Цвет звёзд приходит пропом из App (--accent меняется в «Ещё»).
+  // Через ref — чтобы смена акцента не перезапускала canvas-цикл.
+  const accentRef = useRef(accent)
+
+  useEffect(() => {
+    accentRef.current = accent
+  }, [accent])
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -27,7 +34,6 @@ export default function Backdrop() {
     let py = 0
     let lastX = 99
     let lastY = 99
-    let frame = 0
     let color = ''
 
     // У каждой звезды своя «глубина» z: от неё зависит размер, яркость и амплитуда параллакса.
@@ -39,8 +45,9 @@ export default function Backdrop() {
       ph: Math.random() * Math.PI * 2
     }))
 
-    // Цвет звёзд = токен --accent. Читаем из DOM, своего hex не заводим.
+    // Цвет звёзд = токен --accent (проп или вычисленный стиль). Своего hex не заводим.
     const readAccent = () => {
+      if (accentRef.current) return accentRef.current
       const v = getComputedStyle(document.documentElement).getPropertyValue('--accent')
       return v.trim() || 'white'
     }
@@ -54,9 +61,7 @@ export default function Backdrop() {
     }
 
     const draw = (time) => {
-      frame += 1
-      // Цвет акцента меняется в «Ещё» — перечитываем раз в ~1.5с, а не каждый кадр.
-      if (frame % 90 === 1 || !color) color = readAccent()
+      if (!color) color = readAccent()
 
       ctx.clearRect(0, 0, w, h)
       ctx.fillStyle = color
