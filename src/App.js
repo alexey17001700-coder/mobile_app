@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { IconPulse, IconList, IconGrid, IconSliders } from './ui/Icons.js'
+import { IconPulse, IconList, IconGrid, IconSliders, IconLayers } from './ui/Icons.js'
 import Backdrop from './ui/Backdrop.js'
+import Core from './screens/Core.js'
 import Overview from './screens/Overview.js'
 import Tasks from './screens/Tasks.js'
 import Kit from './screens/Kit.js'
@@ -41,7 +42,7 @@ export default function App() {
           </span>
           <span className="brand__text">
             <span className="brand__name">JARVIS</span>
-            <span className="brand__sub">web-first · APK после «ок»</span>
+            <span className="brand__sub">FUI · пульт штаба</span>
           </span>
         </div>
         <span className="pill mono">v0.2.0</span>
