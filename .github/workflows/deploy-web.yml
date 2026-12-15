@@ -184,24 +184,26 @@ jobs:
           grep -q "/$REPO/assets/" index.html || fail "В HTML нет путей с префиксом /$REPO/assets/"
 
           # 4) Первый .js-ассет → 200
+          # ВАЖНО: путь в HTML уже с префиксом /<repo>/ (base применён в vite).
+          # Склеиваем с HOST, а НЕ с BASE — иначе выйдет /<repo>/<repo>/assets/... и 404.
           js=$(grep -oE "/$REPO/assets/[^\"']+\.js" index.html | head -n1)
           [ -n "$js" ] || fail "В HTML не найден .js-ассет"
-          code=$(curl -s -o /dev/null -w "%{http_code}" -L "$BASE$js")
+          code=$(fetch_code "$HOST$js")
           echo "GET $js → HTTP $code"
           [ "$code" = "200" ] || fail "JS-ассет $js вернул HTTP $code"
 
           # 5) Первый .css-ассет → 200
           css=$(grep -oE "/$REPO/assets/[^\"']+\.css" index.html | head -n1)
           [ -n "$css" ] || fail "В HTML не найден .css-ассет"
-          code=$(curl -s -o /dev/null -w "%{http_code}" -L "$BASE$css")
+          code=$(fetch_code "$HOST$css")
           echo "GET $css → HTTP $code"
           [ "$code" = "200" ] || fail "CSS-ассет $css вернул HTTP $code"
 
           # 6) Минимум один .woff2 из сборки → 200 (шрифты реально отдаются)
-          curl -s -L "$BASE$css" -o app.css
+          curl -s -L "$HOST$css" -o app.css
           font=$(grep -oE "/$REPO/assets/[^)\"']+\.woff2" app.css | head -n1)
           [ -n "$font" ] || fail "В CSS нет ни одного .woff2 — шрифты не попали в сборку"
-          code=$(curl -s -o /dev/null -w "%{http_code}" -L "$BASE$font")
+          code=$(fetch_code "$HOST$font")
           echo "GET $font → HTTP $code"
           [ "$code" = "200" ] || fail "Шрифт $font вернул HTTP $code"
 
