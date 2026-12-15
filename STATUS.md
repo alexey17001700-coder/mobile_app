@@ -1,41 +1,68 @@
 # STATUS — mobile_app
 
-Обновлено: запуск от 2026-12-15 (правка нижнего отступа + SMOKE_OK + Playwright)
+Обновлено: запуск 2026-12-15 — **JARVIS FUI + окно «Агент/Штаб»**
 
-## Состояние: 🟡 ПРАВКИ ЗАПУШЕНЫ, ЖДЁМ ПРОГОН
+## Состояние: 🟢 JARVIS, шаг 1/8 — схема роутера из myntc выписана
 
-## Что сделано в этом запуске
-1. **Нижний отступ под таб-бар (фикс подрезанных карточек):**
-   - `src/styles/app.css`: добавлен токен `--tabbar-h: 75px` в `.app` (8 + [8+22+5+16+8] + 8).
-   - `.view`: `padding: 18px 18px calc(var(--tabbar-h) + 16px + env(safe-area-inset-bottom))` (было `env(...) + 104px`).
-   - `.view`: добавлен `min-height: 0` — защита от сломанного внутреннего скролла во flex-контейнере.
-2. **SMOKE_OK.md:** новый шаг `Write SMOKE_OK.md` (`if: success()`) — пишет `SMOKE_OK` + timestamp + commit SHA + run id.
-3. **Playwright-скриншот:** новый шаг `Screenshot preview (Playwright)` (`if: success()`) —
-   headless Chromium, viewport 390×844, ждёт 2.5с, ловит console/pageerror/requestfailed,
-   снимает `preview.png` (верх) и `preview-bottom.png` (скролл `.view` в конец),
-   пишет `preview-console.txt`. Если есть ошибки в консоли — `exit 1`.
-4. **Публикация артефактов:** шаг `Publish smoke artifacts` (`if: always()`) коммитит
-   `SMOKE_OK.md`, `preview.png`, `preview-bottom.png`, `preview-console.txt` с `[skip ci]`.
+## СХЕМА РОУТЕРА ИЗ myntc (main.ts, репо digital-agency) — ИСТОЧНИК ПРАВДЫ
+Доступ к файлу дан Боссом. Прочитаны: `main.ts` (digital-agency) и клиент `chat.js` (digital-agency).
 
-## Почему 404 был и что с ним (закрыто ранее)
-Баг в smoke-check: двойной префикс `/mobile_app/mobile_app/assets/...`. В HTML путь уже с
-префиксом (base применён). Исправлено: ассеты качаются от `HOST` без дублирования + ретраи + cache-buster.
+### Базовый URL и эндпоинт
+- **PROXY / база роутера:** `https://shtab-boss.duckdns.org:8443`  (из `chat.js:1`)
+- **Чат:** `POST` на сам PROXY (корень, без пути).
+- Прочие ручки (не нужны для чата): `GET /api/chat_inbox`, `/api/github/*`, `/api/upload_apk`.
 
-## Ждём
-- Прогон на коммите с этими правками (без `[skip ci]` → workflow стартует сам).
-- Если `in_progress` → проверить в следующем запуске.
-- Если `success` → прочитать `SMOKE_OK.md` и `preview-console.txt`.
+### Формат запроса (как реально шлёт клиент, chat.js:2547)
+```json
+{
+  "messages": [{ "role": "user", "content": "..." }],
+  "temperature": 0.7,
+  "model": "zveno",
+  "userKeys": { "architectKey": "<кодовое слово>" },
+  "image": null,
+  "isBoss": true,
+  "isHackerMode": false
+}
+```
+- **Кодовое слово** уходит в `userKeys.architectKey` (или `userKeys.zveno`).
+  Сервер сверяет его с `ZVENO_CODE_WORD` из `/root/.env` и САМ подставляет реальный
+  `ZVENO_API_KEY`. В коде/репо ключа и слова НЕТ. Клиент хранит слово в localStorage.
+- `model`: `"zveno"` (DeepSeek через Zveno) | `"gigachat"` | `"duet"` (оба).
+  Дефолт при отсутствии модели — канал Архитектора (Zveno).
+- `image` — base64 или null (зрение через GigaChat). Для v1 можно null.
 
-## Следующий шаг
-- Один запрос `get_workflow_status`. Если `success` и `SMOKE_OK.md` есть → финальный отчёт Боссу.
-- Если `failure` → прочитать `SMOKE_ERROR.md`, диагноз, чинить.
+### Формат ответа
+- **Успех:** `{ "choices": [{ "message": { "content": "<текст>" } }] }`  (main.ts:2962)
+- **Ошибка:** `{ "success": false, "error": "<текст>" }`, HTTP 400/500 (main.ts:2971)
+  ⚠️ На ошибке `choices` НЕ приходит — клиент не должен принимать ошибку за ответ.
 
-## Известные проблемы
-- `get_workflow_status` пишет шаблон «APK собран и отправлен на сервер» — **ложь для этого репо**.
-- `BUILD_ERROR.md` устаревший (прогон 49610977047) — оставлен намеренно.
+### Апстрим на сервере (для понимания, НЕ звать из приложения)
+- `ZVENO_URL = https://api.zveno.ai/v1/chat/completions`, модель `deepseek/deepseek-v4.1-flash`,
+  OpenAI-совместимо, `Authorization: Bearer <ZVENO_API_KEY>` (ключ только на сервере).
+
+### Что портируем в приложение (окно «Агент/Штаб»)
+- В `localStorage`: `jarvis.agent.routerUrl` (дефолт = PROXY выше), `jarvis.agent.codeWord`.
+- Запрос: `POST <routerUrl>` c телом `{ messages, temperature: 0.7, model: "zveno",
+  userKeys: { architectKey: codeWord }, image: null, isBoss: true, isHackerMode: false }`.
+- Ответ: читать `data.choices[0].message.content`; при `!res.ok` — `data.error`.
+- **Секреты не коммитить.** Слово — только localStorage, в публичном Pages показать
+  предупреждение «кодовое слово хранится только на устройстве».
+- **CORS:** если браузер блокирует (Pages → роутер) — понятная ошибка
+  «CORS: роутер не разрешает браузер; в APK будет работать или нужно разрешение origin». Не падать.
+  Fallback без слова — локальные команды JARVIS.
+
+## Предыдущее (закрыто)
+- 404 на JS-ассете — баг в smoke-check (двойной префикс `/mobile_app/mobile_app/...`). Исправлено: ассеты качаются от `HOST` + ретраи + cache-buster.
+- Нижний отступ под таб-бар: `--tabbar-h: 75px` + `padding-bottom: calc(var(--tabbar-h) + 16px + env(safe-area-inset-bottom))`.
+- `SMOKE_OK.md` + Playwright `preview.png`/`preview-bottom.png` + `preview-console.txt` — шаги в workflow добавлены.
+
+## Следующий шаг (шаг 2/8)
+- Живой фон (звёздное поле/радар/сетка) + HUD-ядро JARVIS (орб listening→processing→speaking) +
+  стеклянные панели (backdrop-filter blur 14–20px saturate 1.2) + safe-area. Строго по AGENTS.md, новых hex не вводить.
 
 ## НЕ трогать до «ок, собирай APK»
 - Capacitor (`@capacitor/*`), `android/`, `package-lock.json`.
+- main.ts (digital-agency) — только чтение, по разрешению Босса.
 
 ## Preview
 https://alexey17001700-coder.github.io/mobile_app/
