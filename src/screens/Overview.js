@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Card, Btn, Bar } from '../ui/Controls.js'
+import { Btn, Bar } from '../ui/Controls.js'
 import { IconBolt, IconLayers, IconShield } from '../ui/Icons.js'
 import Core from '../ui/Core.js'
 
