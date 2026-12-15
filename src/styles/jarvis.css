@@ -1,6 +1,6 @@
 /* JARVIS FUI: живой фон, HUD-ядро, стеклянные панели.
    Правило AGENTS.md соблюдено — все цвета выведены из токенов tokens.css через color-mix.
-   Новых hex здесь нет. */
+   Новых hex здесь нет. Классы совпадают с реальным DOM: Core.js (.core*), Glass.js (.glass*). */
 
 /* ---------- живой фон ---------- */
 .fui-bg {
@@ -137,69 +137,67 @@
     linear-gradient(180deg, transparent 55%, var(--bg) 100%);
 }
 
-/* ---------- HUD-ядро ---------- */
-.orb {
+/* ---------- HUD-ядро JARVIS (.core, рендерит src/ui/Core.js) ---------- */
+.core {
   position: relative;
   display: grid;
   place-items: center;
-  width: 236px;
-  height: 236px;
-  margin: 2px auto 0;
-  padding: 0;
+  width: var(--core-size, 176px);
+  height: var(--core-size, 176px);
+  margin: 0 auto;
   border-radius: 50%;
-  background: none;
+  cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition: transform var(--t-slow) var(--spring);
 }
 
-.orb:active {
+.core:active {
   transform: scale(0.97);
 }
 
-.orb__halo {
+.core:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 8px;
+}
+
+.core__halo {
   position: absolute;
   inset: 4%;
   border-radius: 50%;
   background: radial-gradient(circle at 50% 50%, var(--accent-dim), transparent 62%);
   filter: blur(10px);
-  animation: orb-breathe 4.4s var(--spring-soft) infinite;
+  animation: core-breathe 4.4s var(--spring-soft) infinite;
 }
 
-.orb__ticks {
+/* насечки по ободу — пунктирное кольцо, крутится медленно */
+.core__ticks {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  color: var(--accent);
+  inset: 3%;
+  border-radius: 50%;
+  border: 1px dashed color-mix(in srgb, var(--accent) 34%, transparent);
   animation: spin 46s linear infinite;
 }
 
-.orb__ring {
+.core__ring {
   position: absolute;
   border-radius: 50%;
   transition: border-color var(--t-mid) linear, opacity var(--t-mid) linear;
 }
 
-.orb__ring--a {
-  inset: 12%;
-  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+.core__ring--a {
+  inset: 13%;
+  border: 1px solid color-mix(in srgb, var(--accent) 42%, transparent);
   border-top-color: transparent;
   animation: spin 6s linear infinite;
 }
 
-.orb__ring--b {
-  inset: 21%;
-  border: 1px dashed color-mix(in srgb, var(--accent) 30%, transparent);
+.core__ring--b {
+  inset: 23%;
+  border: 1px dashed color-mix(in srgb, var(--accent-2) 30%, transparent);
   animation: spin 13s linear infinite reverse;
 }
 
-.orb__ring--c {
-  inset: 30%;
-  border: 1px solid color-mix(in srgb, var(--accent-2) 32%, transparent);
-  animation: orb-breathe 3.2s var(--spring-soft) infinite;
-}
-
-.orb__core {
+.core__orb {
   position: relative;
   width: 46%;
   height: 46%;
@@ -211,10 +209,10 @@
     color-mix(in srgb, var(--accent) 28%, transparent) 78%
   );
   box-shadow: 0 0 42px var(--accent-dim), inset 0 0 26px color-mix(in srgb, var(--bg) 60%, transparent);
-  animation: orb-breathe 2.8s var(--spring-soft) infinite;
+  animation: core-breathe 2.8s var(--spring-soft) infinite;
 }
 
-@keyframes orb-breathe {
+@keyframes core-breathe {
   0%,
   100% {
     transform: scale(1);
@@ -226,50 +224,35 @@
   }
 }
 
-.orb__state {
+.core__readout {
   position: absolute;
-  bottom: 12px;
+  bottom: 6px;
   left: 50%;
   transform: translateX(-50%);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
+  gap: 1px;
+  text-align: center;
   pointer-events: none;
 }
 
-.orb__state-label {
+.core__value {
   font-family: var(--font-display);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.22em;
-  color: var(--accent);
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1;
 }
 
-.orb__state-hint {
+.core__label {
   font-size: 10.5px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
   color: var(--muted);
-  letter-spacing: 0.04em;
 }
 
-/* состояния */
-.orb--processing .orb__ring--a {
-  animation-duration: 2.1s;
-}
-
-.orb--processing .orb__ring--b {
-  animation-duration: 4s;
-}
-
-.orb--processing .orb__core {
-  animation-duration: 1.1s;
-}
-
-.orb--processing .orb__ticks {
-  animation-duration: 14s;
-}
-
-.orb--speaking .orb__core {
+/* состояния ядра */
+.core--processing .core__orb {
   background: radial-gradient(
     circle at 42% 36%,
     color-mix(in srgb, var(--text) 72%, var(--accent-2)),
@@ -277,24 +260,42 @@
     color-mix(in srgb, var(--accent-2) 28%, transparent) 78%
   );
   box-shadow: 0 0 48px var(--accent-2-dim), inset 0 0 26px color-mix(in srgb, var(--bg) 60%, transparent);
+  animation-duration: 1.1s;
+}
+
+.core--processing .core__ring--a {
+  animation-duration: 2.1s;
+}
+
+.core--processing .core__ticks {
+  animation-duration: 14s;
+}
+
+.core--listening .core__ring--a {
+  border-top-color: color-mix(in srgb, var(--accent) 42%, transparent);
+  border-bottom-color: transparent;
+  animation-duration: 3.2s;
+}
+
+.core--listening .core__ring--b {
+  animation-duration: 7s;
+}
+
+.core--speaking .core__orb {
   animation-duration: 1.5s;
 }
 
-.orb--speaking .orb__ticks {
-  color: var(--accent-2);
-}
-
-.orb--speaking .orb__ring--c {
+.core--speaking .core__ring--b {
   border-color: color-mix(in srgb, var(--accent-2) 55%, transparent);
 }
 
-.orb--listening .orb__ring--a {
-  border-top-color: transparent;
-  border-bottom-color: color-mix(in srgb, var(--accent) 40%, transparent);
+.core--speaking .core__label {
+  color: var(--accent);
 }
 
 /* ---------- стеклянные панели ---------- */
 .glass {
+  position: relative;
   /* параллакс: сдвиг от положения пальца/курсора. Глубину задаёт --depth. */
   transform: translate3d(
     calc(var(--px, 0) * var(--depth, 1) * 4px),
@@ -302,10 +303,6 @@
     0
   );
   will-change: transform;
-}
-
-.glass__in {
-  position: relative;
   border-radius: var(--r-lg);
   background: color-mix(in srgb, var(--surface) 55%, transparent);
   border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
@@ -327,60 +324,43 @@
   }
 }
 
-.glass__sheen {
+/* кронштейны по углам + блик: рисуются псевдоэлементами,
+   чтобы не плодить служебные <span> в каждом окне */
+.glass::before {
+  content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--text) 10%, transparent),
-    transparent 42%
-  );
   pointer-events: none;
+  opacity: 0.55;
+  background:
+    linear-gradient(var(--accent), var(--accent)) left 8px top 8px / 14px 1px no-repeat,
+    linear-gradient(var(--accent), var(--accent)) left 8px top 8px / 1px 14px no-repeat,
+    linear-gradient(var(--accent), var(--accent)) right 8px top 8px / 14px 1px no-repeat,
+    linear-gradient(var(--accent), var(--accent)) right 8px top 8px / 1px 14px no-repeat,
+    linear-gradient(var(--accent), var(--accent)) left 8px bottom 8px / 14px 1px no-repeat,
+    linear-gradient(var(--accent), var(--accent)) left 8px bottom 8px / 1px 14px no-repeat,
+    linear-gradient(var(--accent), var(--accent)) right 8px bottom 8px / 14px 1px no-repeat,
+    linear-gradient(var(--accent), var(--accent)) right 8px bottom 8px / 1px 14px no-repeat;
 }
 
-.glass__corner {
+.glass::after {
+  content: '';
   position: absolute;
-  width: 14px;
-  height: 14px;
-  border: 1px solid var(--accent);
-  opacity: 0.6;
+  inset: 0;
   pointer-events: none;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--text) 10%, transparent), transparent 42%);
 }
 
-.glass__corner--tl {
-  top: 7px;
-  left: 7px;
-  border-right: 0;
-  border-bottom: 0;
-  border-top-left-radius: var(--r-sm);
-}
-
-.glass__corner--tr {
-  top: 7px;
-  right: 7px;
-  border-left: 0;
-  border-bottom: 0;
-  border-top-right-radius: var(--r-sm);
-}
-
-.glass__corner--bl {
-  bottom: 7px;
-  left: 7px;
-  border-right: 0;
-  border-top: 0;
-  border-bottom-left-radius: var(--r-sm);
-}
-
-.glass__corner--br {
-  bottom: 7px;
-  right: 7px;
-  border-left: 0;
-  border-top: 0;
-  border-bottom-right-radius: var(--r-sm);
+.glass--soft {
+  background: color-mix(in srgb, var(--surface) 38%, transparent);
+  border-color: color-mix(in srgb, var(--text) 12%, transparent);
+  backdrop-filter: blur(14px) saturate(1.15);
+  -webkit-backdrop-filter: blur(14px) saturate(1.15);
 }
 
 .glass__head {
   position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -401,6 +381,7 @@
 
 .glass__body {
   position: relative;
+  z-index: 1;
   padding: 13px 18px 17px;
 }
 
@@ -453,17 +434,72 @@
   color: var(--muted);
 }
 
+/* ---------- HUD-мелочи ---------- */
+.hud-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hud-tag {
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.hud-rule {
+  flex: 1;
+  min-width: 12px;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--accent) 40%, transparent),
+    transparent
+  );
+}
+
+.hud-dot {
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 10px var(--accent);
+}
+
+.hud-dot--magma {
+  background: var(--accent-2);
+  box-shadow: 0 0 10px var(--accent-2);
+}
+
+/* ---------- отступ под фиксированный таб-бар ---------- */
+/* Один источник правды: --tabbar-h объявлен в .app (app.css). */
+.safe-bottom {
+  padding-bottom: calc(var(--tabbar-h, 75px) + 16px + env(safe-area-inset-bottom));
+}
+
+/* ---------- плитки обзора — тоже стекло, а не глухая заливка ---------- */
+.tile {
+  background: color-mix(in srgb, var(--surface) 52%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 16%, transparent);
+  backdrop-filter: blur(12px) saturate(1.15);
+  -webkit-backdrop-filter: blur(12px) saturate(1.15);
+}
+
 /* ---------- меньше движения ---------- */
 @media (prefers-reduced-motion: reduce) {
   .fui-bg__nebula,
   .fui-bg__grid,
   .fui-bg__ring,
   .fui-bg__scan,
-  .orb__halo,
-  .orb__ticks,
-  .orb__ring,
-  .orb__core,
-  .glass__in {
+  .core__halo,
+  .core__ticks,
+  .core__ring,
+  .core__orb,
+  .glass {
     animation: none;
   }
 }
