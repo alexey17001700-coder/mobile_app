@@ -1,91 +1,73 @@
 # STATUS — mobile_app
 
-Обновлено: запуск 2026-12-15 — **JARVIS FUI + окно «Агент/Штаб»**
+Обновлено: 2026-12-15 — **JARVIS FUI + окно «Агент/Штаб»**
 
-## Состояние: 🟢 шаг 2/8 закрыт — живой фон + HUD-ядро + стекло + safe-area
+## Состояние: 🟡 шаг 2/8 — код готов, зелёный CI на новом коде НЕ подтверждён
+
+---
 
 ## СХЕМА РОУТЕРА ИЗ myntc (main.ts, репо digital-agency) — ИСТОЧНИК ПРАВДЫ
-Доступ к файлу дан Боссом. Прочитаны: `main.ts` (digital-agency) и клиент `chat.js` (digital-agency).
+Доступ дан Боссом. Прочитаны `main.ts` и клиент `chat.js` (digital-agency).
 
-### Базовый URL и эндпоинт
-- **PROXY / база роутера:** `https://shtab-boss.duckdns.org:8443`  (из `chat.js:1`)
-- **Чат:** `POST` на сам PROXY (корень, без пути).
-
-### Формат запроса (как реально шлёт клиент, chat.js:2547)
-```json
-{
-  "messages": [{ "role": "user", "content": "..." }],
-  "temperature": 0.7,
-  "model": "zveno",
-  "userKeys": { "architectKey": "<кодовое слово>" },
-  "image": null,
-  "isBoss": true,
-  "isHackerMode": false
-}
-```
-- **Кодовое слово** уходит в `userKeys.architectKey`. Сервер сверяет с `ZVENO_CODE_WORD` из `/root/.env`
-  и САМ подставляет `ZVENO_API_KEY`. В коде/репо ключа и слова НЕТ. Клиент хранит слово в localStorage.
-- `model`: `"zveno"` (DeepSeek через Zveno) | `"gigachat"` | `"duet"`. Дефолт — канал Архитектора.
-- `image` — base64 или null. Для v1 — null.
-
-### Формат ответа
-- **Успех:** `{ "choices": [{ "message": { "content": "<текст>" } }] }`  (main.ts:2962)
-- **Ошибка:** `{ "success": false, "error": "<текст>" }`, HTTP 400/500 (main.ts:2971)
-
-### Что портируем в приложение (шаг 6)
-- localStorage: `jarvis.agent.routerUrl` (дефолт = PROXY), `jarvis.agent.codeWord`.
-- Тело запроса — ровно как выше. Ответ — `data.choices[0].message.content`; при `!res.ok` — `data.error`.
-- Секреты не коммитить. CORS-ошибка → понятное сообщение, не падать. Fallback — локальные команды.
+- **PROXY / база роутера:** `https://shtab-boss.duckdns.org:8443` (chat.js:1) — чат: `POST` на корень.
+- **Запрос:** `{ messages:[{role,content}], temperature:0.7, model:"zveno", userKeys:{ architectKey:"<кодовое слово>" }, image:null, isBoss:true, isHackerMode:false }`
+- Кодовое слово → `userKeys.architectKey`; сервер сверяет с `ZVENO_CODE_WORD` и сам подставляет ключ. В коде/репо ключа и слова НЕТ (только localStorage).
+- **Ответ:** `{ choices:[{ message:{ content:"..." } }] }`; ошибка → `{ success:false, error:"..." }` HTTP 400/500.
+- В приложении зовём ТОЛЬКО роутер. Апстрим (`api.zveno.ai`, deepseek) — на сервере, не в приложении.
 
 ---
 
-## ШАГ 2/8 — ЧТО СДЕЛАНО (этот запуск)
+## ЧТО СДЕЛАНО В ЭТОМ ЗАПУСКЕ (шаг 2/8 — хвост: сборка + smoke-check)
 
-### Новые файлы
-- **`src/ui/Backdrop.js`** — живой фон: canvas-звёздное поле (130 звёзд с глубиной z → размер/яркость/параллакс),
-  туманность (2 радиальных пятна акцента, дрейф 34с), 3D-сетка в перспективе (движется к горизонту, 12с),
-  3 радарных кольца (расходятся, 9с, со сдвигом фазы), сканирующая линия (11с), слой растворения краёв в `--bg`.
-  Цвет звёзд = проп `accent` (ref, чтобы смена акцента не перезапускала цикл). `prefers-reduced-motion` — один кадр без цикла.
-  Параллакс: пишет `--px/--py` в `documentElement` (только при реальном сдвиге, шаг 0.005).
-- **`src/ui/HudCore.js`** — орб: 72 SVG-тика (каждый 6-й — «мажорный»), 3 кольца (сплошное/пунктирное/акцент-2),
-  дышащее ядро, подпись состояния. Состояния `listening / processing / speaking` — только визуал (логика голоса — шаг 7).
-- **`src/ui/Glass.js`** — стеклянная панель: `backdrop-filter: blur(16px) saturate(1.2)`, фон `surface` 55%,
-  рамка `accent` 28%, блик, 4 уголка-кронштейна, idle-плавание (`fui-float`, сдвиг фазы через `--float-delay`),
-  параллакс от `--px/--py` с коэффициентом `--depth`.
-- **`src/styles/jarvis.css`** — все стили фона/орба/стекла. **Новых hex нет** — только `color-mix` из токенов.
-- **`src/screens/Core.js`** — экран «Ядро»: орб (тап → смена состояния), стеклянная панель «Системы»
-  (часы, канал, роутер, аптайм), стеклянная панель «Узлы» (6 узлов-заготовок: Задачи, Заметки, Журнал, Агент, Системы, Настройки).
+### Найдено чтением файлов (не по памяти)
+- `src/main.js`: дубль импорта убран — осталась одна строка `import './styles/jarvis.css'` (строка 13). Последний коммит файла: **2026-12-15T19:59:49Z** → фикс закоммичен.
+- Последний прогон по `get_workflow_status`: **49634081916 · completed · success** (20:00:09Z).
+- **НО артефактов прогона в репо НЕТ:** `SMOKE_OK.md`, `preview.png`, `preview-bottom.png`, `preview-console.txt` — отсутствуют (проверено `list_repo_files` + `read_file`). Есть только `DIST_MANIFEST.md`, `BUILD_ERROR.md` (18:07:50Z), `SMOKE_ERROR.md` (19:23:01Z, старый прогон 49626245522).
 
-### Изменённые файлы
-- **`src/App.js`** — переписан целиком. ⚠️ Файл изменился между запусками (появился проп `accent`, `v0.2.0`),
-  и в нём были **два реальных бага**: `IconLayers` и `Core` использовались, но не импортировались → рантайм-краш
-  → Playwright-шаг smoke-check упал бы на console error. Исправлено: добавлены импорты `IconLayers`, `Core`, `Backdrop`.
-  Добавлен таб «Ядро» (первый), `Backdrop` рендерится над контентом, бренд PULSE → JARVIS.
-- **`src/main.js`** — добавлен `import './styles/jarvis.css'` после `app.css`.
+### Диагноз (почему артефактов нет, хотя прогон «success»)
+Джоба `deploy` чекаутит триггерный SHA, а джоба `build` **уже запушила** коммит `dist manifest [skip ci]`.
+Локальная `main` в `deploy` отстала → `git push` **отклоняется (non-fast-forward)**, а `|| true` + `continue-on-error: true` это скрывают.
+Итог: прогон зелёный, но `SMOKE_OK.md` и скриншоты **не доезжают в репо**. Подтвердить зелёный smoke-check было нечем.
 
-### Safe-area (п.4)
-- Уже закрыто в предыдущем запуске и **проверено сейчас чтением** `src/styles/app.css`:
-  `--tabbar-h: 75px` + `.view { padding: 18px 18px calc(var(--tabbar-h) + 16px + env(safe-area-inset-bottom)); min-height: 0 }`.
-  Экран «Ядро» лежит внутри `.view` → наследует отступ, нижняя панель не подрезается. Новый фикс не требовался.
-
-### Сохранено (п.5)
-Unbounded/Manrope (локальные woff2), `spring.js`, SVG-иконки (эмодзи нет), палитра/радиусы из `tokens.css`,
-кастомные контролы (`Controls.js`). Base `/mobile_app/` не тронут. Capacitor/android/package-lock.json не тронуты.
+### Починено
+- **`.github/workflows/deploy-web.yml`** — в шагах `Save smoke log on failure` и `Publish smoke artifacts` перед `git push` добавлено
+  `git pull --rebase --autostash origin main || true`. Проверено чтением строк 294–320.
 
 ---
 
-## Следующий шаг (шаг 3/8)
-- Система окон: разворот из узла (spring: scale+fade+поворот+вспышка рамки, overshoot), сворачивание,
-  закрытие (крестик / свайп вниз / тап вне), драг пальцем с инерцией и ограничением границ, прилипание к краям.
+## ЧТО ЖДЁМ (проверить в следующем запуске)
+- Прогон от коммита с этим `STATUS.md`. Предыдущий пуш (фикс workflow) дал **run 49646088542** (20:59:53Z, queued) —
+  он будет **отменён** новым пушем из-за `concurrency: cancel-in-progress: true`, это нормально.
+- **Критерий успеха:** в репо появился `SMOKE_OK.md` (значит smoke-check реально прошёл) + `preview.png` и `preview-console.txt` (0 console errors).
+
+## Следующий шаг
+- Если `SMOKE_OK.md` есть и `preview-console.txt` без ошибок → **шаг 2/8 закрыт** → **шаг 3/8: система окон**
+  (разворот из узла spring-анимацией, сворачивание, закрытие крестик/свайп/тап вне, драг с инерцией и границами).
+- Если `SMOKE_ERROR.md` перезаписан новым прогоном → разобрать его и чинить.
+
+---
+
+## ШАГ 2/8 — СОСТОЯНИЕ КОДА (сделано ранее, подтверждено чтением)
+- `src/ui/Backdrop.js` — живой фон: canvas-звёзды (130, с глубиной), туманность, 3D-сетка, радарные кольца, скан-линия; `prefers-reduced-motion` → один кадр.
+- `src/ui/HudCore.js` — орб: 72 тика, 3 кольца, ядро, состояния `listening/processing/speaking` (пока визуал).
+- `src/ui/Glass.js` — стекло: `backdrop-filter: blur(16px) saturate(1.2)`, рамка accent, кронштейны, idle-плавание, параллакс от `--px/--py`.
+- `src/styles/jarvis.css` — все стили фона/орба/стекла; **новых hex нет** (только `color-mix` из `tokens.css`).
+- `src/screens/Core.js` — экран «Ядро»: орб + панели «Системы» и «Узлы».
+- `src/App.js` — таб «Ядро» первым, `Backdrop` над контентом, бренд PULSE → JARVIS.
+- **Safe-area:** `src/styles/app.css` → `--tabbar-h: 75px` + `.view { padding: 18px 18px calc(var(--tabbar-h) + 16px + env(safe-area-inset-bottom)); min-height: 0 }`.
+- Сохранены: локальные woff2 (12), `spring.js`, SVG-иконки (эмодзи нет), палитра/радиусы, кастомные контролы. Base `/mobile_app/` не тронут.
+
+---
 
 ## Известные проблемы / на заметку
-- `App.js` правился извне между запусками — **перед правкой всегда перечитывать файл**, не доверять прошлому чтению.
-- `get_workflow_status` пишет шаблон «APK собран» — для этого репо это ЛОЖЬ, игнорировать.
-- `BUILD_ERROR.md`, `SMOKE_ERROR.md`, `DIST_MANIFEST.md` — оставлять в репо.
+- `get_workflow_status` пишет шаблон «APK собран и отправлен на сервер» — для этого репо это **ЛОЖЬ**, игнорировать.
+- `App.js` правился извне между запусками — **перед правкой всегда перечитывать файл**.
+- Локальный `npm run build` в этой среде НЕ поднимается (cwd/spawn) — сборку проверяем только через CI.
+- `BUILD_ERROR.md`, `SMOKE_ERROR.md`, `DIST_MANIFEST.md`, `SMOKE_OK.md` — оставлять в репо.
 
 ## НЕ трогать до «ок, собирай APK»
 - Capacitor (`@capacitor/*`), `android/`, `package-lock.json`.
-- main.ts (digital-agency) — только чтение, по разрешению Босса.
+- `main.ts` (digital-agency) — только чтение, по разрешению Босса.
 
 ## Preview
 https://alexey17001700-coder.github.io/mobile_app/
