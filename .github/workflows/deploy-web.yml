@@ -37,6 +37,37 @@ jobs:
       - name: Build
         run: npm run build
 
+      # Наземная правда: что реально лежит в dist/ и как выглядит dist/index.html.
+      # Пишем файлом в репо — логи Actions мне недоступны, а так причину видно из репозитория.
+      - name: Dump dist manifest
+        continue-on-error: true
+        run: |
+          {
+            echo "# DIST MANIFEST"
+            echo ""
+            echo "Прогон: ${{ github.run_id }} · коммит: ${{ github.sha }}"
+            echo ""
+            echo "## Файлы в dist/"
+            echo '```'
+            find dist -type f -printf '%10s  %p\n' | sort -k2
+            echo '```'
+            echo ""
+            echo "## dist/index.html"
+            echo '```html'
+            cat dist/index.html
+            echo '```'
+            echo ""
+            echo "## .woff2 в dist/"
+            echo '```'
+            find dist -type f -name '*.woff2' -printf '%10s  %p\n' | sort -k2
+            echo '```'
+          } > DIST_MANIFEST.md
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add DIST_MANIFEST.md
+          git commit -m "dist manifest [skip ci]" || true
+          git push || true
+
       # Если сборка упала — складываем хвост лога в BUILD_ERROR.md и коммитим.
       # Чтобы причину читали из репозитория, а не гадали.
       - name: Save build log on failure
