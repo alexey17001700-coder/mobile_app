@@ -1,11 +1,11 @@
 # DIST MANIFEST
 
-Прогон: 49632043525 · коммит: 3ec8f24fe94a5925d49baffe51deec2b6c607bde
+Прогон: 49632146689 · коммит: 44447b25685516e63123089fd4f458cd6f1b04b4
 
 ## Файлы в dist/
 ```
      23638  dist/assets/index-C0eunQzW.css
-    165283  dist/assets/index-DQznhQFq.js
+    169975  dist/assets/index-D9Ke2ugE.js
       7868  dist/assets/manrope-cyrillic-400-normal-BZUOmJok.woff2
       7804  dist/assets/manrope-cyrillic-500-normal-C_KgmX_m.woff2
       7808  dist/assets/manrope-cyrillic-700-normal-xxA9VfpE.woff2
@@ -37,7 +37,7 @@
     <title>PULSE — mobile app</title>
 
     <!-- Шрифты вложены в репо файлами: src/assets/fonts/*.woff2 + src/styles/fonts.css. CDN не используется. -->
-    <script type="module" crossorigin src="/mobile_app/assets/index-DQznhQFq.js"></script>
+    <script type="module" crossorigin src="/mobile_app/assets/index-D9Ke2ugE.js"></script>
     <link rel="stylesheet" crossorigin href="/mobile_app/assets/index-C0eunQzW.css">
   </head>
   <body>
