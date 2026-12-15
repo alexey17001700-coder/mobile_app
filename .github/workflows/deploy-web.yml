@@ -298,3 +298,17 @@ jobs:
           git add SMOKE_ERROR.md
           git commit -m "smoke error log [skip ci]" || true
           git push || true
+
+      # Артефакты прогона в репо: SMOKE_OK.md + скриншоты. Коммит с [skip ci],
+      # чтобы не порождать новый прогон.
+      - name: Publish smoke artifacts
+        if: always()
+        continue-on-error: true
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for f in SMOKE_OK.md preview.png preview-bottom.png preview-console.txt; do
+            if [ -f "$f" ]; then git add "$f"; fi
+          done
+          git commit -m "smoke ok + preview [skip ci]" || true
+          git push || true
