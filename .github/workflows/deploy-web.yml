@@ -111,7 +111,8 @@ jobs:
       # Запускается ПОСЛЕ деплоя, проверяет реальные HTTP-ответы Pages.
       - name: Smoke check (live site)
         run: |
-          set -euo pipefail
+          exec > >(tee -a smoke.log) 2>&1
+          set -uo pipefail
           REPO="${{ github.event.repository.name }}"
           OWNER="${{ github.repository_owner }}"
           BASE="https://$OWNER.github.io/$REPO"
