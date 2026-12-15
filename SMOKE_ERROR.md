@@ -1,6 +1,6 @@
 # SMOKE ERROR
 
-Прогон: 49626245522 · коммит: 3d60ac950f1097967a0dcc40e9bdebdb9a59dafa
+Прогон: 49646684258 · коммит: 4cf1d391fdd69f2b937d6f742731e27baab67207
 
 ```
 🌐 Smoke-check: https://alexey17001700-coder.github.io/mobile_app/
