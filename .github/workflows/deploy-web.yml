@@ -5,7 +5,7 @@ on:
     branches: [main]
   workflow_dispatch:
 
-# contents: write нужен ТОЛЬКО для комментария со ссылкой к коммиту.
+# contents: write нужен для комментария со ссылкой к коммиту и для BUILD_ERROR.md.
 # deploy-pages требует pages: write и id-token: write.
 permissions:
   contents: write
@@ -36,6 +36,28 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      # Если сборка упала — складываем хвост лога в BUILD_ERROR.md и коммитим.
+      # Чтобы причину читали из репозитория, а не гадали.
+      - name: Save build log on failure
+        if: failure()
+        continue-on-error: true
+        run: |
+          npm run build > build.log 2>&1 || true
+          {
+            echo "# BUILD ERROR"
+            echo ""
+            echo "Прогон: ${{ github.run_id }} · коммит: ${{ github.sha }}"
+            echo ""
+            echo '```'
+            tail -c 8000 build.log
+            echo '```'
+          } > BUILD_ERROR.md
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add BUILD_ERROR.md
+          git commit -m "build error log [skip ci]" || true
+          git push || true
 
       - name: Web preview URL
         run: |
