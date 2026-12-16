@@ -1,11 +1,11 @@
 # DIST MANIFEST
 
-Прогон: 49877571042 · коммит: 57029518e174f64ba0955bf84f99f6698825f482
+Прогон: 49883560726 · коммит: 88a0affb71e6688603181674bf43ac12dfb67b33
 
 ## Файлы в dist/
 ```
-     33681  dist/assets/index-CZPu6Xuw.css
-    194241  dist/assets/index-ya52_5w0.js
+    194430  dist/assets/index-6PjkiFOC.js
+     37070  dist/assets/index-CpvtZ1iN.css
       7868  dist/assets/manrope-cyrillic-400-normal-BZUOmJok.woff2
       7804  dist/assets/manrope-cyrillic-500-normal-C_KgmX_m.woff2
       7808  dist/assets/manrope-cyrillic-700-normal-xxA9VfpE.woff2
@@ -104,8 +104,8 @@
         }, 8000)
       })()
     </script>
-    <script type="module" crossorigin src="/mobile_app/assets/index-ya52_5w0.js"></script>
-    <link rel="stylesheet" crossorigin href="/mobile_app/assets/index-CZPu6Xuw.css">
+    <script type="module" crossorigin src="/mobile_app/assets/index-6PjkiFOC.js"></script>
+    <link rel="stylesheet" crossorigin href="/mobile_app/assets/index-CpvtZ1iN.css">
   </head>
   <body>
     <div id="root"></div>
