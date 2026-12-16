@@ -117,7 +117,7 @@ export default function Backdrop({ accent }) {
       window.removeEventListener('resize', resize)
       window.removeEventListener('pointermove', onMove)
     }
-  }, [])
+  }, [settings.stars, settings.dpr, settings.parallax])
 
   return (
     <div className="fui-bg" aria-hidden="true">
