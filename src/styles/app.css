@@ -3,7 +3,12 @@
   isolation: isolate;
   display: flex;
   flex-direction: column;
-  height: 100%;
+  /* 100dvh — реальная высота вьюпорта на мобильных (адресная строка),
+     100vh — fallback для старых WebView. Без этого .view не получает
+     высоту и не скроллится внутри: нижний ряд панелей уезжает под таб-бар. */
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
   max-width: 520px;
   margin: 0 auto;
 
