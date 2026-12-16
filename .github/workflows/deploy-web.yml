@@ -332,14 +332,42 @@ jobs:
       # чтобы не порождать новый прогон.
       - name: Publish smoke artifacts
         if: always()
-        continue-on-error: true
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for f in SMOKE_OK.md preview.png preview-bottom.png preview-console.txt; do
+          for f in SMOKE_OK.md preview.png preview-bottom.png preview-console.txt PUSH_ERROR.md; do
             if [ -f "$f" ]; then git add "$f"; fi
           done
           git commit -m "smoke ok + preview [skip ci]" || true
           # Та же причина, что и в Save smoke log: без rebase push отклоняется.
           git pull --rebase --autostash origin main || true
-          git push || true
+          # checkout@v4 на push ставит detached HEAD → push без refspec падает.
+          # Пишем вывод push в PUSH_ERROR.md и падаем, если push не прошёл.
+          if ! git push origin HEAD:main > push.out 2>&1; then
+            {
+              echo "# PUSH ERROR"
+              echo ""
+              echo "Прогон: ${{ github.run_id }} · коммит: ${{ github.sha }}"
+              echo "Время: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+              echo ""
+              echo '```'
+              cat push.out
+              echo '```'
+            } > PUSH_ERROR.md
+            exit 1
+          fi
+
+      # Страховка: даже если push в репо сломается — артефакты можно
+      # скачать из run'а (Actions → Artifacts → preview-artifacts).
+      - name: Upload preview artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: preview-artifacts
+          if-no-files-found: ignore
+          path: |
+            SMOKE_OK.md
+            preview.png
+            preview-bottom.png
+            preview-console.txt
+            PUSH_ERROR.md
