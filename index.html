@@ -12,9 +12,81 @@
     <title>PULSE — mobile app</title>
 
     <!-- Шрифты вложены в репо файлами: src/assets/fonts/*.woff2 + src/styles/fonts.css. CDN не используется. -->
+
+    <!-- Аварийный экран. Если модуль не загрузился или упал — пользователь видит текст,
+         а не чёрную пустоту. Работает на чистом JS, до загрузки React. -->
+    <style>
+      #boot-guard {
+        position: fixed;
+        inset: 0;
+        display: none;
+        z-index: 10000;
+        padding: 18px;
+        overflow: auto;
+        background: #0a0a0f;
+        color: #f0f0f5;
+        font: 13px/1.5 system-ui, -apple-system, sans-serif;
+      }
+      #boot-guard.is-on {
+        display: block;
+      }
+      #boot-guard strong {
+        display: block;
+        margin-bottom: 8px;
+        font-size: 15px;
+      }
+      #boot-guard p {
+        margin: 0 0 12px;
+        color: #6b6b80;
+      }
+      #boot-guard pre {
+        margin: 0;
+        white-space: pre-wrap;
+        word-break: break-word;
+        font-size: 11px;
+        color: #6b6b80;
+      }
+    </style>
+    <script>
+      (function () {
+        var shown = false
+        function show(text) {
+          if (shown) return
+          shown = true
+          var el = document.getElementById('boot-guard')
+          if (!el) return
+          el.classList.add('is-on')
+          var pre = el.querySelector('pre')
+          if (pre) pre.textContent = String(text || '')
+        }
+        window.__jarvisBootFail = show
+        window.addEventListener('error', function (e) {
+          if (e && e.target && e.target !== window && !e.message) {
+            show('Ресурс не загрузился: ' + (e.target.src || e.target.href || 'неизвестный ресурс'))
+            return
+          }
+          show((e && e.message ? e.message : 'Ошибка загрузки') + (e && e.filename ? '\n' + e.filename : ''))
+        })
+        window.addEventListener('unhandledrejection', function (e) {
+          var r = e && e.reason
+          show('Promise: ' + (r && r.message ? r.message : r))
+        })
+        setTimeout(function () {
+          var root = document.getElementById('root')
+          if (root && root.children.length === 0) {
+            show('Модуль приложения не смонтировался за 8 секунд. Открой ?debug=1 для диагностики.')
+          }
+        }, 8000)
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>
+    <div id="boot-guard" role="alert">
+      <strong>JARVIS: интерфейс не запустился</strong>
+      <p>Приложение поймало сбой загрузки и показывает текст вместо пустого экрана.</p>
+      <pre></pre>
+    </div>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>
