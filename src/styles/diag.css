@@ -187,3 +187,13 @@ html[data-hidden='1'] * {
     display: none;
   }
 }
+
+/* ---------- высота: 100% задана в global.css, но на мобильных 100vh врёт
+   из-за адресной строки. dvh поддерживается не везде → только через @supports. ---------- */
+@supports (height: 100dvh) {
+  html,
+  body,
+  #root {
+    height: 100dvh;
+  }
+}
