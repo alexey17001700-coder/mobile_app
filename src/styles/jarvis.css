@@ -896,3 +896,106 @@
     animation: none;
   }
 }
+
+/* ---------- Стекло v2: профили качества, fallback, анимация блика ---------- */
+
+/* регистрация угла — чтобы conic-gradient можно было анимировать */
+@property --sheen-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+/* бегущий блик включаем только там, где реально работает mask-кольцо */
+@supports (mask-composite: exclude) or (-webkit-mask-composite: xor) {
+  .glass__sheen {
+    opacity: 1;
+    animation: glass-sheen 7s linear infinite;
+    animation-delay: var(--float-delay, 0ms);
+  }
+}
+
+@keyframes glass-sheen {
+  to {
+    --sheen-angle: 360deg;
+  }
+}
+
+/* medium: стекло есть, но легче */
+[data-quality='medium'] .glass {
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+}
+
+[data-quality='medium'] .glass__grain {
+  opacity: 0.035;
+}
+
+[data-quality='medium'] .glass__sheen {
+  animation-duration: 11s;
+}
+
+/* low: без backdrop-filter, без зерна/блика, без параллакса */
+[data-quality='low'] .glass {
+  transform: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  animation: none;
+}
+
+[data-quality='low'] .glass__grain,
+[data-quality='low'] .glass__sheen {
+  display: none;
+}
+
+[data-quality='low'] .glass--cut {
+  filter: none;
+}
+
+/* safe: статичные панели, минимум декора */
+[data-quality='safe'] .glass {
+  transform: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 12%, transparent);
+  animation: none;
+}
+
+[data-quality='safe'] .glass__grain,
+[data-quality='safe'] .glass__sheen,
+[data-quality='safe'] .glass::after {
+  display: none;
+}
+
+[data-quality='safe'] .glass--cut {
+  clip-path: none;
+  filter: none;
+}
+
+/* нет backdrop-filter (старый WebView) — плотная заливка вместо невидимых панелей */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass {
+    background: color-mix(in srgb, var(--surface) 90%, transparent);
+  }
+
+  .glass--soft {
+    background: color-mix(in srgb, var(--surface) 86%, transparent);
+  }
+}
+
+/* нет color-mix — берём surface напрямую, чтобы стекло не пропало */
+@supports not (background: color-mix(in srgb, red 50%, blue)) {
+  .glass,
+  .glass--soft {
+    background: var(--surface);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glass,
+  .glass__sheen {
+    animation: none;
+  }
+}
