@@ -20,6 +20,12 @@ export function useDeviceProfile() {
   return v
 }
 
+// Мягкий вариант: компонент, который может жить и вне провайдера (превью, тесты),
+// не падает, а получает null и берёт безопасный дефолт.
+export function useDeviceProfileOptional() {
+  return useContext(Ctx)
+}
+
 export function DeviceProfileProvider({ children }) {
   const stored = useMemo(() => readStored(), [])
   const [mode, setMode] = useState(stored && stored.mode ? stored.mode : 'auto')
