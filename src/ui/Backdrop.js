@@ -42,7 +42,7 @@ export default function Backdrop({ accent }) {
     let color = ''
 
     // У каждой звезды своя «глубина» z: от неё зависит размер, яркость и амплитуда параллакса.
-    const stars = Array.from({ length: STAR_COUNT }, () => ({
+    const stars = Array.from({ length: settingsRef.current.stars || 0 }, () => ({
       x: Math.random(),
       y: Math.random(),
       z: 0.25 + Math.random() * 0.75,
