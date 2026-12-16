@@ -76,8 +76,9 @@ export default function Backdrop({ accent }) {
         const s = stars[i]
         const twinkle = Math.max(0, 0.4 + 0.6 * Math.sin(t * 1.15 + s.ph))
         const drift = (s.y + t * 0.004 * s.z) % 1
-        const x = s.x * w + px * s.z * 24
-        const y = drift * h + py * s.z * 24
+        const par = settingsRef.current.parallax ? 24 : 0
+        const x = s.x * w + px * s.z * par
+        const y = drift * h + py * s.z * par
         ctx.globalAlpha = twinkle * (0.22 + 0.7 * s.z)
         ctx.beginPath()
         ctx.arc(x, y, s.r * (0.6 + s.z * 0.8), 0, Math.PI * 2)
