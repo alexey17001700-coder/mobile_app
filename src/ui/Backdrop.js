@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { useDeviceProfile } from '../lib/DeviceProfileProvider.js'
 
 // Живой фон JARVIS: звёздное поле (canvas) + туманность + 3D-сетка + радарные кольца + сканирующая линия.
 // Смысл не в декоре ради декора: под стеклянными окнами должна быть ГЛУБИНА.
