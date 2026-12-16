@@ -1,48 +1,52 @@
 # STATUS — mobile_app
 
-Обновлено: 2026-12-15 — **JARVIS FUI + окно «Агент/Штаб»**
+Обновлено: 2026-12-16 — **JARVIS FUI + окно «Агент/Штаб»**
 
-## Состояние: 🟡 шаг 2/8 — прогон ЗЕЛЁНЫЙ, но артефакты в репо НЕ доехали
+## Состояние: 🟡 шаг 2/8, хвост — фикс push запушен, ждём прогон
 
 ---
 
-## 1. Прогон (один запрос get_workflow_status за запуск)
-- `get_workflow_status(mobile_app)` → **completed / success**
-- run: **49647369808**
-- коммит: `Auto-update: STATUS.md`
-- время: **2026-12-15T21:06:13Z**
+## 1. Что сделано в этом запуске (фикс push + диагностика)
+Файл: `.github/workflows/deploy-web.yml` (проверено чтением, строки 288–374).
+
+1. **`git push` → `git push origin HEAD:main`** в обоих шагах:
+   - `Save smoke log on failure` (стр. 317)
+   - `Publish smoke artifacts` (стр. 346)
+   Причина: `actions/checkout@v4` на событии `push` ставит **detached HEAD** → push без refspec падает (`not currently on a branch`).
+2. **Убран `|| true` и `continue-on-error: true`** с обоих шагов публикации → падение push теперь **валит прогон** (раньше success был ложным).
+3. **`PUSH_ERROR.md`** — при падении push пишется stdout+stderr (`push.out`) + run id + commit SHA + timestamp, затем `exit 1` (стр. 317–329, 346–358).
+4. **`git pull --rebase --autostash origin main || true`** оставлен перед push (стр. 314, 343).
+5. **Страховка `actions/upload-artifact@v4`** — шаг `Upload preview artifacts` (`if: always()`, стр. 362–374): кладёт `SMOKE_OK.md`, `preview.png`, `preview-bottom.png`, `preview-console.txt`, `PUSH_ERROR.md` как артефакт **`preview-artifacts`** (`if-no-files-found: ignore`).
+6. **`PUSH_ERROR.md` добавлен в `paths-ignore`** (стр. 18) — коммит этого файла не триггерит прогон.
+
+## 2. Прогон (один запрос get_workflow_status за запуск)
+- `get_workflow_status(mobile_app)` → **pending**
+- run: **49864092170**
+- коммит: `Auto-update: .github/workflows/deploy-web.yml`
+- время: **2026-12-16T17:50:05Z**
+- ссылка: https://github.com/alexey17001700-coder/mobile_app/actions/runs/49864092170
 - ⚠️ Строку инструмента «APK собран и отправлен на сервер» ИГНОРИРУЕМ — шаблонная ложь, Capacitor/android не подключены.
 
-## 2. Артефакты в репо — проверено вызовами
-| Файл | Есть? | Как проверено |
-|---|---|---|
-| `SMOKE_OK.md` | ❌ НЕТ | `read_file` → «файл не найден»; `list_repo_files` → отсутствует |
-| `preview.png` | ❌ НЕТ | `list_repo_files` |
-| `preview-bottom.png` | ❌ НЕТ | `list_repo_files` |
-| `preview-console.txt` | ❌ НЕТ | `list_repo_files` |
-| `SMOKE_ERROR.md` | ✅ есть, **не перезаписан** | `get_file_info` → последний коммит **21:04:23Z**, содержимое = старый прогон **49646684258** |
-| `DIST_MANIFEST.md` | ✅ есть | `list_repo_files` |
+## 3. Артефакты в репо — на момент этого запуска
+| Файл | Есть? |
+|---|---|
+| `SMOKE_OK.md` | ❌ НЕТ (ждём прогон) |
+| `preview.png` | ❌ НЕТ |
+| `preview-bottom.png` | ❌ НЕТ |
+| `preview-console.txt` | ❌ НЕТ |
+| `PUSH_ERROR.md` | ❌ НЕТ (появится только при падении push) |
 
-## 3. Что из этого следует (факты + помеченный вывод)
-**ФАКТ:** прогон success; `SMOKE_ERROR.md` после 21:04 не перезаписывался → в этом прогоне smoke-check НЕ падал.
-**ВЫВОД (логический, не из логов):** шаг `Smoke check` (стр. 155) НЕ обёрнут в `continue-on-error` → его падение дало бы `failure` всего прогона. Прогон success + `SMOKE_ERROR.md` не тронут ⇒ **smoke-check прошёл**, `SMOKE_OK.md` в раннере создан.
-**ФАКТ (причина, почему файлов нет):** шаги публикации артефактов закрыты `continue-on-error: true` + `git push || true`:
-- `Save smoke log on failure` — стр. 291–315
-- `Publish smoke artifacts` — стр. 319–331 (`if: always()`, `git commit ... || true`, `git pull --rebase ... || true`, `git push || true`)
+## 4. КРИТЕРИЙ ЗАКРЫТИЯ ШАГА 2/8
+Шаг 2/8 считается закрытым, когда **оба** условия выполнены:
+- прогон `deploy-web.yml` = **completed / success**;
+- `SMOKE_OK.md` + `preview.png` + `preview-console.txt` есть **в репо ИЛИ в артефактах run'а** (`preview-artifacts`), и `preview-console.txt` **без console errors**.
 
-⇒ **Падение push НЕ меняет статус прогона.** Поэтому `success` ≠ «артефакты доехали». Это и есть разрыв: зелёный прогон, но пусто в репо.
+Если push снова упадёт — читаем `PUSH_ERROR.md` (в репо или в артефактах) и чиним по точной ошибке.
 
-## 4. ГИПОТЕЗА причины падения push (НЕ подтверждена — логов шага у меня нет)
-`actions/checkout@v4` на событии `push` ставит **detached HEAD** (чекаутит SHA, а не ветку). Тогда `git commit` работает, а `git push` **без refspec** падает: `fatal: You are not currently on a branch`. Ошибка скрыта `|| true`.
-**Фикс (если гипотеза верна):** заменить `git push` → `git push origin HEAD:main` в обоих шагах (стр. 315 и 331).
-**Как проверить без логов Actions:** дописать в эти шаги запись вывода `git push` в файл (`PUSH_ERROR.md`) — тогда причину читаем из репо.
-⚠️ Это гипотеза, а не доказанный факт. Прямо: **нужен либо инструмент чтения логов шага Actions, либо диагностика файлом.**
-
-## 5. СЛЕДУЮЩИЙ ШАГ (шаг 2/8, хвост)
-1. `git push` → `git push origin HEAD:main` в стр. 315 и 331 + писать вывод push в `PUSH_ERROR.md`.
-2. Пуш без `[skip ci]` → дождаться `completed` (один опрос за запуск).
-3. Если `SMOKE_OK.md` + `preview.png` + `preview-console.txt` появились и консоль чистая → **шаг 2/8 ЗАКРЫТ**.
-4. Только потом **шаг 3/8: система окон** (разворот spring, сворачивание, закрытие, драг с инерцией и границами).
+## 5. СЛЕДУЮЩИЙ ШАГ
+1. Один опрос `get_workflow_status` → дождаться `completed`.
+2. Проверить критерий п. 4.
+3. Зелёно → **шаг 2/8 ЗАКРЫТ** → **шаг 3/8: система окон** (разворот spring, сворачивание, закрытие, драг с инерцией и границами).
 
 ---
 
@@ -67,15 +71,15 @@
 - Сохранены: 12 локальных woff2, `spring.js`, SVG-иконки (эмодзи нет), палитра/радиусы, кастомные контролы. Base `/mobile_app/` не тронут.
 
 ## Петля прогонов — ЗАКРЫТА (на уровне триггера)
-`on.push.paths-ignore` (стр. 9–17): `STATUS.md`, `SMOKE_OK.md`, `SMOKE_ERROR.md`, `BUILD_ERROR.md`, `DIST_MANIFEST.md`, `preview*.png`, `preview-console.txt`.
+`on.push.paths-ignore` (стр. 9–18): `STATUS.md`, `SMOKE_OK.md`, `SMOKE_ERROR.md`, `BUILD_ERROR.md`, `DIST_MANIFEST.md`, `preview*.png`, `preview-console.txt`, `PUSH_ERROR.md`.
 Причина: `write_file` **не умеет задавать сообщение коммита** → поставить `[skip ci]` своими коммитами невозможно. Решено через триггер.
 
 ## Известные проблемы
-- **Артефакты не доезжают при зелёном прогоне** (см. п. 3–4) — push скрыт `|| true` + `continue-on-error`.
+- **Артефакты не доезжали при зелёном прогоне** — push скрыт `|| true` + `continue-on-error`. ФИКС в этом запуске (см. п. 1), результат ждём.
 - `get_workflow_status` пишет шаблон «APK собран и отправлен на сервер» — для этого репо **ЛОЖЬ**, игнорировать.
 - Локальный `npm run build` в этой среде НЕ поднимается (cwd/spawn) — сборку проверяем только через CI.
 - `App.js` правился извне между запусками — **перед правкой всегда перечитывать файл**.
-- Артефакты `BUILD_ERROR.md`, `SMOKE_ERROR.md`, `DIST_MANIFEST.md`, `SMOKE_OK.md` — оставлять в репо.
+- Артефакты `BUILD_ERROR.md`, `SMOKE_ERROR.md`, `DIST_MANIFEST.md`, `SMOKE_OK.md`, `PUSH_ERROR.md` — оставлять в репо.
 
 ## НЕ трогать до «ок, собирай APK»
 - Capacitor (`@capacitor/*`), `android/`, `package-lock.json`.
