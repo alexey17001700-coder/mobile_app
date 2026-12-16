@@ -109,8 +109,8 @@ export default function Backdrop({ accent }) {
     resize()
     color = readAccent()
     window.addEventListener('resize', resize)
-    window.addEventListener('pointermove', onMove)
-    raf = requestAnimationFrame(draw)
+    if (settingsRef.current.parallax) window.addEventListener('pointermove', onMove)
+    if (stars.length > 0) raf = requestAnimationFrame(draw)
 
     return () => {
       if (raf) cancelAnimationFrame(raf)
