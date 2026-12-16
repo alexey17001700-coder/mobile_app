@@ -447,7 +447,7 @@
 
 .glass__body {
   position: relative;
-  z-index: 1;
+  z-index: 4;
   padding: 13px 18px 17px;
 }
 
