@@ -31,7 +31,7 @@ export default function Backdrop({ accent }) {
       typeof window.matchMedia === 'function' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    const dpr = Math.min(window.devicePixelRatio || 1, settingsRef.current.dpr || 1)
     let w = 0
     let h = 0
     let raf = 0
