@@ -4,10 +4,14 @@ import { useDeviceProfile } from '../lib/DeviceProfileProvider.js'
 // Живой фон JARVIS: звёздное поле (canvas) + туманность + 3D-сетка + радарные кольца + сканирующая линия.
 // Смысл не в декоре ради декора: под стеклянными окнами должна быть ГЛУБИНА.
 // Если за стеклом ровный фон — backdrop-filter размывает пустоту и эффекта стекла нет.
-const STAR_COUNT = 130
-
 export default function Backdrop({ accent }) {
   const canvasRef = useRef(null)
+  // Профиль устройства: сколько звёзд рисовать, какой DPR, нужен ли параллакс.
+  // На слабом телефоне stars = 0 → canvas-цикл не запускается вообще,
+  // глубину даёт CSS-слой .fui-bg__grid.
+  const { settings } = useDeviceProfile()
+  const settingsRef = useRef(settings)
+  settingsRef.current = settings
   // Цвет звёзд приходит пропом из App (--accent меняется в «Ещё»).
   // Через ref — чтобы смена акцента не перезапускала canvas-цикл.
   const accentRef = useRef(accent)
