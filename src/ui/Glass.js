@@ -1,14 +1,18 @@
-// Стеклянная панель HUD. Один класс на все плавающие окна.
-// Вся декорация (матовое стекло, рамка акцента, блик, кронштейны по углам)
-// нарисована в jarvis.css на .glass / .glass::before / .glass::after —
-// поэтому в DOM нет служебных <span>, а разметка окон остаётся чистой.
+// Стеклянная панель HUD v2. Один класс на все плавающие окна.
+// Декорация (матовое стекло, specular, кронштейны по углам, зерно, бегущий блик)
+// нарисована в jarvis.css: на .glass / ::before / ::after и на двух служебных
+// слоях .glass__sheen / .glass__grain — псевдоэлементы уже заняты кронштейнами
+// и specular, поэтому блик и зерно вынесены в отдельные <span>.
 // depth — «глубина» слоя: чем больше, тем сильнее сдвиг от параллакса.
-export function Glass({ title, right, depth = 1, delay = 0, className = '', children }) {
+// shape — 'cut' включает срезанные углы (clip-path) для асимметрии.
+export function Glass({ title, right, depth = 1, delay = 0, shape = '', className = '', children }) {
+  const cls = `glass${shape ? ` glass--${shape}` : ''}${className ? ` ${className}` : ''}`
+
   return (
-    <section
-      className={`glass ${className}`}
-      style={{ '--depth': depth, '--float-delay': `${delay}ms` }}
-    >
+    <section className={cls} style={{ '--depth': depth, '--float-delay': `${delay}ms` }}>
+      <span className="glass__sheen" aria-hidden="true" />
+      <span className="glass__grain" aria-hidden="true" />
+
       {title || right ? (
         <header className="glass__head">
           <h3 className="glass__title">{title}</h3>
