@@ -333,14 +333,14 @@
   }
 }
 
-/* кронштейны по углам + блик: рисуются псевдоэлементами,
-   чтобы не плодить служебные <span> в каждом окне */
+/* кронштейны по углам: рисуются псевдоэлементом, чтобы не плодить служебные <span> */
 .glass::before {
   content: '';
   position: absolute;
   inset: 0;
+  z-index: 2;
   pointer-events: none;
-  opacity: 0.55;
+  opacity: 0.6;
   background:
     linear-gradient(var(--accent), var(--accent)) left 8px top 8px / 14px 1px no-repeat,
     linear-gradient(var(--accent), var(--accent)) left 8px top 8px / 1px 14px no-repeat,
