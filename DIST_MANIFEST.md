@@ -1,11 +1,11 @@
 # DIST MANIFEST
 
-Прогон: 49646433188 · коммит: 69217696abf04aba8093ef9afff459b442aede9b
+Прогон: 49865657697 · коммит: 3a8a43a8cc33c5e57acdaf8a927989852558b4c1
 
 ## Файлы в dist/
 ```
-    169543  dist/assets/index-2TtdGyIm.js
-     27821  dist/assets/index-DsO49pk-.css
+     31060  dist/assets/index-CAqRJK4I.css
+    179911  dist/assets/index-CyBDCRxU.js
       7868  dist/assets/manrope-cyrillic-400-normal-BZUOmJok.woff2
       7804  dist/assets/manrope-cyrillic-500-normal-C_KgmX_m.woff2
       7808  dist/assets/manrope-cyrillic-700-normal-xxA9VfpE.woff2
@@ -18,7 +18,7 @@
      19980  dist/assets/unbounded-latin-400-normal-DxT99aXF.woff2
      20952  dist/assets/unbounded-latin-600-normal-oRSANpZr.woff2
      21828  dist/assets/unbounded-latin-800-normal-CN2Hxyoo.woff2
-       894  dist/index.html
+      3544  dist/index.html
 ```
 
 ## dist/index.html
@@ -37,11 +37,83 @@
     <title>PULSE — mobile app</title>
 
     <!-- Шрифты вложены в репо файлами: src/assets/fonts/*.woff2 + src/styles/fonts.css. CDN не используется. -->
-    <script type="module" crossorigin src="/mobile_app/assets/index-2TtdGyIm.js"></script>
-    <link rel="stylesheet" crossorigin href="/mobile_app/assets/index-DsO49pk-.css">
+
+    <!-- Аварийный экран. Если модуль не загрузился или упал — пользователь видит текст,
+         а не чёрную пустоту. Работает на чистом JS, до загрузки React. -->
+    <style>
+      #boot-guard {
+        position: fixed;
+        inset: 0;
+        display: none;
+        z-index: 10000;
+        padding: 18px;
+        overflow: auto;
+        background: #0a0a0f;
+        color: #f0f0f5;
+        font: 13px/1.5 system-ui, -apple-system, sans-serif;
+      }
+      #boot-guard.is-on {
+        display: block;
+      }
+      #boot-guard strong {
+        display: block;
+        margin-bottom: 8px;
+        font-size: 15px;
+      }
+      #boot-guard p {
+        margin: 0 0 12px;
+        color: #6b6b80;
+      }
+      #boot-guard pre {
+        margin: 0;
+        white-space: pre-wrap;
+        word-break: break-word;
+        font-size: 11px;
+        color: #6b6b80;
+      }
+    </style>
+    <script>
+      (function () {
+        var shown = false
+        function show(text) {
+          if (shown) return
+          shown = true
+          var el = document.getElementById('boot-guard')
+          if (!el) return
+          el.classList.add('is-on')
+          var pre = el.querySelector('pre')
+          if (pre) pre.textContent = String(text || '')
+        }
+        window.__jarvisBootFail = show
+        window.addEventListener('error', function (e) {
+          if (e && e.target && e.target !== window && !e.message) {
+            show('Ресурс не загрузился: ' + (e.target.src || e.target.href || 'неизвестный ресурс'))
+            return
+          }
+          show((e && e.message ? e.message : 'Ошибка загрузки') + (e && e.filename ? '\n' + e.filename : ''))
+        })
+        window.addEventListener('unhandledrejection', function (e) {
+          var r = e && e.reason
+          show('Promise: ' + (r && r.message ? r.message : r))
+        })
+        setTimeout(function () {
+          var root = document.getElementById('root')
+          if (root && root.children.length === 0) {
+            show('Модуль приложения не смонтировался за 8 секунд. Открой ?debug=1 для диагностики.')
+          }
+        }, 8000)
+      })()
+    </script>
+    <script type="module" crossorigin src="/mobile_app/assets/index-CyBDCRxU.js"></script>
+    <link rel="stylesheet" crossorigin href="/mobile_app/assets/index-CAqRJK4I.css">
   </head>
   <body>
     <div id="root"></div>
+    <div id="boot-guard" role="alert">
+      <strong>JARVIS: интерфейс не запустился</strong>
+      <p>Приложение поймало сбой загрузки и показывает текст вместо пустого экрана.</p>
+      <pre></pre>
+    </div>
   </body>
 </html>
 ```
