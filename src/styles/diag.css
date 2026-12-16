@@ -1,0 +1,189 @@
+/* Диагностический оверлей + safe mode + CSS-fallback для старых WebView.
+   Правило AGENTS.md: новых hex нет — только токены tokens.css и color-mix.
+   Файл импортируется последним, поэтому может переопределять blur из jarvis.css. */
+
+.diag {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  backdrop-filter: blur(10px);
+  font-family: var(--font-body);
+}
+
+/* Внутри ErrorBoundary оверлей не перекрывает экран, а занимает место в потоке. */
+.diag--inline {
+  position: relative;
+  inset: auto;
+  min-height: 100%;
+  background: transparent;
+  backdrop-filter: none;
+}
+
+.diag__card {
+  width: 100%;
+  max-width: 460px;
+  max-height: 82vh;
+  overflow: auto;
+  padding: 18px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--accent-2);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  box-shadow: 0 0 0 1px var(--accent-2-dim), 0 24px 60px -30px var(--accent-2);
+  color: var(--text);
+}
+
+.diag__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.diag__dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent-2);
+  box-shadow: 0 0 12px var(--accent-2);
+}
+
+.diag__title {
+  font-family: var(--font-display);
+  font-size: 14px;
+  letter-spacing: 0.04em;
+}
+
+.diag__hint {
+  margin: 0 0 12px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.diag__log {
+  margin: 0 0 14px;
+  padding: 12px;
+  max-height: 34vh;
+  overflow: auto;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--text);
+}
+
+.diag__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.diag__btn {
+  flex: 1 1 auto;
+  min-height: 40px;
+  padding: 10px 14px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 13px;
+  cursor: pointer;
+  transition: transform var(--t-fast) var(--spring), border-color var(--t-fast) linear;
+}
+
+.diag__btn:active {
+  transform: scale(0.96);
+}
+
+.diag__btn--primary {
+  border-color: var(--accent);
+  color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent-dim);
+}
+
+/* ---------- профиль устройства: blur берём из переменной ---------- */
+.glass {
+  backdrop-filter: blur(var(--fui-blur, 16px)) saturate(1.2);
+  -webkit-backdrop-filter: blur(var(--fui-blur, 16px)) saturate(1.2);
+}
+
+/* ---------- low / safe: тяжёлые слои фона выключены ---------- */
+html[data-quality='low'] .fui-bg__stars,
+html[data-quality='low'] .fui-bg__nebula,
+html[data-quality='low'] .fui-bg__radar,
+html[data-quality='low'] .fui-bg__scan,
+html[data-quality='safe'] .fui-bg__stars,
+html[data-quality='safe'] .fui-bg__nebula,
+html[data-quality='safe'] .fui-bg__radar,
+html[data-quality='safe'] .fui-bg__scan,
+html[data-quality='safe'] .fui-bg__grid {
+  display: none;
+}
+
+html[data-quality='low'] .fui-bg__grid {
+  animation: none;
+}
+
+html[data-quality='low'] .glass,
+html[data-quality='low'] .topbar,
+html[data-quality='safe'] .glass,
+html[data-quality='safe'] .topbar,
+html[data-quality='safe'] .diag {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+html[data-quality='low'] .glass,
+html[data-quality='safe'] .glass {
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+}
+
+/* safe: минимум движения — гасим все анимации */
+html[data-quality='safe'] * {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+}
+
+/* скрытая вкладка — всё на паузу */
+html[data-hidden='1'] * {
+  animation-play-state: paused !important;
+}
+
+/* ---------- fallback: старые WebView без backdrop-filter ---------- */
+@supports not (backdrop-filter: blur(1px)) {
+  .glass,
+  .topbar,
+  .diag {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: color-mix(in srgb, var(--surface) 92%, transparent);
+  }
+}
+
+/* ---------- fallback: нет color-mix ---------- */
+/* Без color-mix полупрозрачные слои становятся невидимыми → чёрный экран.
+   Даём непрозрачные заливки из токенов и убираем декоративные слои фона. */
+@supports not (color: color-mix(in srgb, red 50%, blue)) {
+  .glass,
+  .topbar,
+  .diag__card {
+    background: var(--surface);
+  }
+
+  .fui-bg__grid,
+  .fui-bg__nebula,
+  .fui-bg__radar,
+  .fui-bg__scan {
+    display: none;
+  }
+}
