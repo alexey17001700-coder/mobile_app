@@ -7,11 +7,12 @@ const KEY = 'jarvis.deviceProfile'
 export const LEVELS = ['high', 'medium', 'low', 'safe']
 
 // Что означает каждый уровень. Backdrop и CSS читают эти значения.
+// orb: какой рендерер ядра включать — 'gl' (WebGL-шейдер), '2d' (Canvas2D), 'static' (SVG/CSS).
 export const PROFILE_SETTINGS = {
-  high: { stars: 130, blur: 18, dpr: 2, parallax: true, grid: true, nebula: true, radar: true, scan: true, motion: true },
-  medium: { stars: 70, blur: 12, dpr: 1.5, parallax: true, grid: true, nebula: true, radar: true, scan: true, motion: true },
-  low: { stars: 0, blur: 0, dpr: 1, parallax: false, grid: true, nebula: false, radar: false, scan: false, motion: true },
-  safe: { stars: 0, blur: 0, dpr: 1, parallax: false, grid: false, nebula: false, radar: false, scan: false, motion: false }
+  high: { stars: 130, blur: 18, dpr: 2, parallax: true, grid: true, nebula: true, radar: true, scan: true, motion: true, orb: 'gl' },
+  medium: { stars: 70, blur: 12, dpr: 1.5, parallax: true, grid: true, nebula: true, radar: true, scan: true, motion: true, orb: 'gl' },
+  low: { stars: 0, blur: 0, dpr: 1, parallax: false, grid: true, nebula: false, radar: false, scan: false, motion: true, orb: '2d' },
+  safe: { stars: 0, blur: 0, dpr: 1, parallax: false, grid: false, nebula: false, radar: false, scan: false, motion: false, orb: 'static' }
 }
 
 function safe(fn, fallback) {
