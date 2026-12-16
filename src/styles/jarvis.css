@@ -494,18 +494,21 @@
   position: relative;
   display: grid;
   place-items: center;
-  width: 236px;
-  height: 236px;
-  margin: 2px auto 0;
+  /* width+height вместо aspect-ratio: aspect-ratio есть не во всех старых WebView */
+  width: min(76vw, 296px);
+  height: min(76vw, 296px);
+  margin: 6px auto 0;
   padding: 0;
+  border: 0;
   border-radius: 50%;
   background: none;
   -webkit-tap-highlight-color: transparent;
   transition: transform var(--t-slow) var(--spring);
+  isolation: isolate;
 }
 
 .orb:active {
-  transform: scale(0.97);
+  transform: scale(0.975);
 }
 
 .orb__halo {
