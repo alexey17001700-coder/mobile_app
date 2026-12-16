@@ -70,7 +70,7 @@ export default function Core() {
         </div>
       </Glass>
 
-      <Glass depth={0.7} delay={160} title="Узлы" right={<span className="mono dim">{NODES.length}</span>}>
+      <Glass depth={0.7} delay={160} shape="cut" title="Узлы" right={<span className="mono dim">{NODES.length}</span>}>
         <div className="nodes">
           {NODES.map(({ id, label, note, Icon }) => (
             <div className="node" key={id}>
